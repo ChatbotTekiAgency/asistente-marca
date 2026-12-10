@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition, type FormEvent } from "react";
-import { Plus, Save } from "lucide-react";
+import { Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -9,8 +9,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Campo, atributoError } from "./campo";
 import { EditorVisual } from "./editor-visual";
 import {
-  erroresDePerfil, guardarPerfilSchema, limitesMarca, limitesPilar, camposEstrategicos, redesSociales,
-  type PilarMarca,
+  erroresDePerfil, guardarPerfilSchema, limitesMarca, limitePilarFijo, camposPilarFijo, redesSociales,
+  type RedSocial,
   type CampoMarca, type DatosPerfilMarca, type ResultadoGuardarPerfil,
 } from "@/lib/marca/validacion";
 
@@ -32,8 +32,10 @@ const secciones: { id: string; titulo: string; campos: [CampoMarca, string][] }[
   ] },
 ];
 
-type BorradorPilar = Omit<PilarMarca, "temas"> & { clave: string; temas: string };
-const sinPilar = { nombre: "", descripcion: "", objetivo: "", temas: "" };
+type CampoPilar = keyof typeof camposPilarFijo;
+type PilarFijo = Record<CampoPilar, string>;
+const camposPilar = Object.entries(camposPilarFijo) as [CampoPilar, string][];
+const pilarVacio: PilarFijo = { comunicacion: "", contenido: "", restricciones: "" };
 const fecha = new Intl.DateTimeFormat("es-CO", {
   dateStyle: "medium", timeStyle: "short", timeZone: "America/Bogota",
 });
@@ -45,17 +47,18 @@ export function EditorMarca({ inicial, revisionInicial, fechaInicial, guardarAct
   const [revision, setRevision] = useState(revisionInicial);
   const [actualizadaEn, setActualizadaEn] = useState(fechaInicial);
   const [datos, setDatos] = useState(inicial);
-  const [pilares, setPilares] = useState<BorradorPilar[]>(() =>
-    inicial.pilares.map((pilar, indice) => ({ ...pilar, clave: String(indice), temas: pilar.temas.join("\n") })));
+  const [red, seleccionarRed] = useState<RedSocial>("Instagram");
+  const [pilares, setPilares] = useState<Partial<Record<RedSocial, PilarFijo>>>(() =>
+    Object.fromEntries(inicial.pilares.flatMap((pilar) =>
+      pilar.fijo && pilar.redes?.[0] ? [[pilar.redes[0], {
+        comunicacion: pilar.comunicacion ?? "", contenido: pilar.contenido ?? "", restricciones: pilar.restricciones ?? "",
+      }]] : [])));
   const [resultado, setResultado] = useState<ResultadoGuardarPerfil | null>(null);
   const [pendiente, iniciarGuardado] = useTransition();
   const errores = resultado?.estado === "invalido" ? resultado.errores : {};
   const conflicto = resultado?.estado === "conflicto" || resultado?.estado === "cuenta";
 
-  const pilaresCompletos = pilares.length > 0 && pilares.every((pilar) =>
-    pilar.nombre.trim() && pilar.descripcion.trim() && pilar.objetivo.trim() && pilar.temas.trim());
-  const faltantes = secciones.filter(({ id, campos }) => campos.some(([campo]) => !datos[campo].trim())
-    || (id === "estrategia" && !pilaresCompletos));
+  const faltantes = secciones.filter(({ campos }) => campos.some(([campo]) => !datos[campo].trim()));
 
   const visual = datos.identidadVisual;
   const visualPendiente = !Object.values(visual.logotipo).some((valor) => valor?.trim())
@@ -68,11 +71,14 @@ export function EditorMarca({ inicial, revisionInicial, fechaInicial, guardarAct
     if (pendiente || conflicto) return;
     const entrada = guardarPerfilSchema.safeParse({
       revision,
-      datos: { ...datos, pilares: pilares.map((pilar) => {
-        const { clave, temas, ...campos } = pilar;
-        void clave;
-        return { ...campos, temas: temas.split(/\r?\n/).map((tema) => tema.trim()).filter(Boolean) };
-      }) },
+      datos: { ...datos, pilares: [
+        ...datos.pilares.filter((pilar) => !pilar.fijo),
+        ...redesSociales.flatMap((nombre) => {
+          const pilar = pilares[nombre];
+          return pilar && Object.values(pilar).some((valor) => valor.trim())
+            ? [{ ...pilar, fijo: true, nombre, redes: [nombre] }] : [];
+        }),
+      ] },
     });
     if (!entrada.success) {
       setResultado({ estado: "invalido", errores: erroresDePerfil(entrada.error) });
@@ -91,15 +97,6 @@ export function EditorMarca({ inicial, revisionInicial, fechaInicial, guardarAct
         setResultado({ estado: "error" });
       }
     });
-  }
-
-  function editarPilar<K extends keyof BorradorPilar>(clave: string, campo: K, valor: BorradorPilar[K]) {
-    setPilares((lista) => lista.map((pilar) => pilar.clave === clave ? { ...pilar, [campo]: valor } : pilar));
-  }
-
-  function cambiarLista(lista: BorradorPilar[]) {
-    setPilares(lista);
-    if (resultado?.estado === "invalido") setResultado(null);
   }
 
   const mensaje = resultado?.estado === "guardado" ? "Perfil guardado."
@@ -143,54 +140,25 @@ export function EditorMarca({ inicial, revisionInicial, fechaInicial, guardarAct
               })}
               {id === "estrategia" && (
                 <div className="space-y-3 border-t border-white/10 pt-4 sm:col-span-2">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h3 className="font-medium">Pilares</h3>
-                    <Button type="button" variant="outline" disabled={pilares.length >= limitesPilar.cantidad}
-                      onClick={() => cambiarLista([...pilares, { ...sinPilar, clave: crypto.randomUUID() }])}>
-                      <Plus aria-hidden /> Añadir pilar
-                    </Button>
+                  <h3 className="font-medium">Pilares por red</h3>
+                  <div role="group" aria-label="Red del pilar" className="flex flex-wrap gap-2">
+                    {redesSociales.map((canal) => <Button key={canal} type="button" variant={red === canal ? "default" : "outline"}
+                      aria-pressed={red === canal} onClick={() => seleccionarRed(canal)}>{canal}</Button>)}
                   </div>
-                  {errores["datos.pilares"] && <p className="text-sm text-red-300">{errores["datos.pilares"]}</p>}
-                  {!pilares.length && <p className="text-sm text-zinc-400">Define cómo se comunica la marca y qué busca conseguir en cada canal.</p>}
-                  {pilares.map((pilar, indice) => (
-                    <div key={pilar.clave} className="grid gap-3 rounded-lg border border-white/10 bg-zinc-950/60 p-4 sm:grid-cols-2">
-                      <div className="flex items-center justify-between gap-2 sm:col-span-2">
-                        <h4 className="break-words font-medium">{pilar.nombre.trim() || "Nuevo pilar"}</h4>
-                        <Button type="button" variant="ghost" size="sm" onClick={() => cambiarLista(pilares.filter((item) => item.clave !== pilar.clave))}>
-                          Quitar
-                        </Button>
-                      </div>
-                      <fieldset className="space-y-2 sm:col-span-2">
-                        <legend>Canales</legend>
-                        <p className="text-sm text-zinc-400">Sin selección, el pilar se aplica a todos los canales.</p>
-                        <div className="flex flex-wrap gap-4">
-                          {redesSociales.map((red) => <label key={red} className="flex items-center gap-2">
-                            <input type="checkbox" checked={pilar.redes?.includes(red) ?? false} onChange={(event) => {
-                              const seleccion = pilar.redes ?? [];
-                              editarPilar(pilar.clave, "redes", event.target.checked ? [...seleccion, red] : seleccion.filter((item) => item !== red));
-                            }} />{red}
-                          </label>)}
-                        </div>
-                      </fieldset>
-                      {([
-                        ["nombre", "Nombre"], ["descripcion", "Descripción"], ["objetivo", "Objetivo estratégico o comercial"],
-                        ["temas", "Ejemplos de temas, uno por línea"],
-                        ...(Object.entries(camposEstrategicos) as [keyof typeof camposEstrategicos, string][]),
-                      ] satisfies [keyof Omit<BorradorPilar, "clave" | "redes">, string][]).map(([campo, etiqueta]) => {
-                        const id = `pilar-${pilar.clave}-${campo}`;
-                        const ruta = `datos.pilares.${indice}.${campo}`;
-                        const error = errores[ruta] ?? Object.entries(errores).find(([clave]) => clave.startsWith(`${ruta}.`))?.[1];
-                        const props = {
-                          ...atributoError(id, error), value: pilar[campo] ?? "",
-                          maxLength: campo === "temas" ? undefined : campo in camposEstrategicos ? 600 : limitesPilar[campo as "nombre" | "descripcion" | "objetivo"],
-                          onChange: (event: { target: { value: string } }) => editarPilar(pilar.clave, campo, event.target.value),
-                        };
-                        return <Campo key={id} id={id} etiqueta={etiqueta} error={error}>
-                          {campo === "nombre" ? <Input {...props} /> : <Textarea {...props} rows={3} />}
-                        </Campo>;
-                      })}
-                    </div>
-                  ))}
+                  {Object.keys(errores).some((campo) => campo.startsWith("datos.pilares")) &&
+                    <p className="text-sm text-red-300">Revisa los textos de los pilares. Cada campo admite hasta 300 caracteres.</p>}
+                  <div className="grid gap-3 lg:grid-cols-3">
+                    {camposPilar.map(([campo, etiqueta]) => {
+                      const id = "pilar-" + campo;
+                      return <Campo key={id} id={id} etiqueta={etiqueta}>
+                        <Textarea id={id} value={pilares[red]?.[campo] ?? ""} maxLength={limitePilarFijo} rows={3}
+                          onChange={(event) => {
+                            const valor = event.target.value;
+                            setPilares((actual) => ({ ...actual, [red]: { ...(actual[red] ?? pilarVacio), [campo]: valor } }));
+                          }} />
+                      </Campo>;
+                    })}
+                  </div>
                 </div>
               )}
             </CardContent>

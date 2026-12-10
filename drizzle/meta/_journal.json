@@ -134,6 +134,13 @@
       "when": 1796942102736,
       "tag": "0018_perfiles_sociales",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796943679288,
+      "tag": "0019_perfiles_por_competidor",
+      "breakpoints": true
     }
   ]
 }

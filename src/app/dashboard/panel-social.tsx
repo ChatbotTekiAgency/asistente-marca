@@ -10,11 +10,12 @@ import { FormularioSocial } from "./formulario-social";
 const fecha = new Intl.DateTimeFormat("es-CO", { dateStyle: "short", timeZone: "America/Bogota" });
 const numero = new Intl.NumberFormat("es-CO", { maximumFractionDigits: 2 });
 
-export async function PanelSocial({ externo = false, busqueda }: {
-  externo?: boolean; busqueda?: Promise<Record<string, string | string[] | undefined>>;
+export async function PanelSocial({ marcaExterna, busqueda }: {
+  marcaExterna?: { id: string; nombre: string | null; username: string; tipo: "competidor" | "referente" }; busqueda?: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const cuenta = await getCuentaActiva();
   if (!cuenta) return null;
+  const externo = !!marcaExterna;
   const params = await busqueda;
   const plataforma = plataformaPublica.safeParse(params?.red).data;
   const perfil = z.uuid().safeParse(params?.perfilSocial).data;
@@ -23,28 +24,37 @@ export async function PanelSocial({ externo = false, busqueda }: {
   const tipos = ["video", "carrusel", "imagen", "texto", "otro"] as const;
   const tipo = z.enum(tipos).safeParse(params?.socialTipo).data;
   const [perfiles, filas] = await Promise.all([leerPerfilesSociales(cuenta.id, externo),
-    leerPublicacionesSociales(cuenta.id, { plataforma, perfil, externo, desde, hasta, tipo })]);
-  const accion = gestionarPerfilSocial.bind(null, cuenta.id);
+    leerPublicacionesSociales(cuenta.id, { plataforma, perfil, externo, desde, hasta, tipo, competidorId: marcaExterna?.id })]);
+  const accion = gestionarPerfilSocial.bind(null, cuenta.id, marcaExterna?.id ?? null);
   const ruta = externo ? "/dashboard/inspiracion" : "/dashboard/analitica";
-  const visibles = perfiles.filter((dato) => dato.plataforma !== "instagram");
+  const visibles = perfiles.filter((dato) => dato.plataforma !== "instagram" && (!marcaExterna || dato.competidorId === marcaExterna.id));
+  const pendientes = perfiles.flatMap((dato) => dato.plataforma !== "instagram" && !dato.competidorId
+    ? [{ id: dato.id, etiqueta: nombrePlataforma[dato.plataforma] + " · @" + dato.username }] : []);
+  const enlace = (query: Record<string, string> = {}) => {
+    const filtros = new URLSearchParams(query);
+    if (marcaExterna) filtros.set("competidor", marcaExterna.id);
+    return filtros.size ? ruta + "?" + filtros.toString() : ruta;
+  };
   return <section className="space-y-4 rounded-xl border p-4" aria-label="Perfiles de otras redes">
-    <h2 className="text-lg font-semibold">{externo ? "Perfiles de otras redes en Inspiración" : "Perfiles sociales de la marca"}</h2>
-    <FormularioSocial accion={accion} externo={externo} />
+    <h2 className="text-lg font-semibold">{marcaExterna ? "Redes de " + (marcaExterna.nombre || "@" + marcaExterna.username) : "Perfiles sociales de la marca"}</h2>
+    <FormularioSocial accion={accion} />
+    {marcaExterna && pendientes.length > 0 && <FormularioSocial accion={accion} pendientes={pendientes} />}
     {visibles.length > 0 && <nav className="flex flex-wrap gap-3 text-sm text-violet-200" aria-label="Filtro de perfiles sociales">
-      <Link href={ruta}>Todas las redes</Link>
-      {Object.entries(nombrePlataforma).map(([key, nombre]) => <Link key={key} href={`${ruta}?red=${key}`}>{nombre}</Link>)}
+      <Link href={enlace()}>Todas las redes</Link>
+      {Object.entries(nombrePlataforma).map(([key, nombre]) => <Link key={key} href={enlace({ red: key })}>{nombre}</Link>)}
     </nav>}
     {visibles.map((dato) => {
       if (dato.plataforma === "instagram" || (plataforma && plataforma !== dato.plataforma)) return null;
       const config = configuracionSocial(dato.plataforma);
       return <div key={dato.id} className="space-y-2 rounded-lg border p-3">
-        <h3 className="font-medium"><Link className="text-violet-200" href={`${ruta}?perfilSocial=${dato.id}&red=${dato.plataforma}`}>
-          {nombrePlataforma[dato.plataforma]} · @{dato.username}</Link>{externo && ` · ${dato.rol}`}</h3>
+        <h3 className="font-medium"><Link className="text-violet-200" href={enlace({ perfilSocial: dato.id, red: dato.plataforma })}>
+          {nombrePlataforma[dato.plataforma]} · @{dato.username}</Link></h3>
         {config ? <FormularioSocial accion={accion} perfil={{ id: dato.id, maxUsd: config.maxUsd }} />
           : <p className="text-sm text-zinc-400">La captura manual de Apify no está disponible en este entorno.</p>}
       </div>;
     })}
     {visibles.length > 0 && <form action={ruta} className="flex flex-wrap items-end gap-3 text-sm">
+      {marcaExterna && <input type="hidden" name="competidor" value={marcaExterna.id} />}
       {plataforma && <input type="hidden" name="red" value={plataforma} />}
       {perfil && <input type="hidden" name="perfilSocial" value={perfil} />}
       <label className="grid gap-1">Desde<input className="rounded border p-2" type="date" name="socialDesde" defaultValue={desde} /></label>

@@ -61,8 +61,13 @@ export function construirContextoMarca(datos: ContextoMarca, red?: RedSocial): C
     const valor = compacto(datos[campo], 95);
     if (valor) contexto[campo] = valor;
   }
-  const generales = (datos.pilares ?? []).filter((pilar) => !pilar.redes?.length);
-  const seleccion = red ? [...(datos.pilares ?? []).filter((pilar) => pilar.redes?.includes(red)), ...generales] : datos.pilares ?? [];
+  const guardados = datos.pilares ?? [];
+  const fijos = guardados.filter((pilar) => pilar.fijo);
+  const anteriores = guardados.filter((pilar) => !pilar.fijo);
+  const fijo = red && fijos.find((pilar) => pilar.redes?.includes(red));
+  const seleccion = fijo ? [fijo] : red
+    ? [...anteriores.filter((pilar) => pilar.redes?.includes(red)), ...anteriores.filter((pilar) => !pilar.redes?.length)]
+    : [...fijos, ...anteriores];
   const pilares = seleccion.slice(0, limitesPilar.cantidad).flatMap((pilar) => {
     const nombre = compacto(pilar.nombre, 55);
     if (!nombre) return [];
@@ -74,7 +79,7 @@ export function construirContextoMarca(datos: ContextoMarca, red?: RedSocial): C
       return valor ? [[campo, valor]] : [];
     }));
     return [{
-      ...estrategia, ...(pilar.redes?.length ? { redes: pilar.redes } : {}), nombre, ...(descripcion ? { descripcion } : {}), ...(objetivo ? { objetivo } : {}),
+      ...estrategia, ...(pilar.fijo ? { fijo: true as const } : {}), ...(pilar.redes?.length ? { redes: pilar.redes } : {}), nombre, ...(descripcion ? { descripcion } : {}), ...(objetivo ? { objetivo } : {}),
       ...(temas.length ? { temas } : {}),
     }];
   });

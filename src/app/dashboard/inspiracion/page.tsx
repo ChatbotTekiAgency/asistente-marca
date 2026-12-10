@@ -1,3 +1,5 @@
+import { leerPerfilesSociales } from "@/lib/ingesta-social-servidor";
+import { nombrePlataforma } from "@/lib/ingesta-social";
 import { PanelSocial } from "../panel-social";
 import { Suspense } from "react";
 import Link from "next/link";
@@ -35,6 +37,7 @@ async function Contenido({ searchParams }: { searchParams: Busqueda }) {
     const resumen = await crearIngestasCompetidor(db, cuenta.id, seleccionado.id).consultar(pagina).catch(() => null);
     return <>
       <Link href="/dashboard/inspiracion" className="text-sm text-violet-200 hover:underline">Volver a Inspiración</Link>
+      <Suspense fallback={null}><PanelSocial marcaExterna={seleccionado} busqueda={searchParams} /></Suspense>
       {resumen ? <PanelIngesta key={seleccionado.id} competidor={seleccionado} resumen={resumen} pagina={pagina}
         configurar={configuracionApifyCompetidores()}
         importarAction={importarArchivoCompetidor.bind(null, cuenta.id, seleccionado.id)}
@@ -42,10 +45,17 @@ async function Contenido({ searchParams }: { searchParams: Busqueda }) {
         : <p role="alert" className="text-sm text-red-300">No se pudo cargar la ingesta. Recarga para reintentar.</p>}
     </>;
   }
+  const perfiles = await leerPerfilesSociales(cuenta.id, true);
+  const redesPorMarca: Record<string, string[]> = {};
+  for (const perfil of perfiles) {
+    if (perfil.competidorId && perfil.plataforma !== "instagram") {
+      (redesPorMarca[perfil.competidorId] ??= []).push(nombrePlataforma[perfil.plataforma] + " · @" + perfil.username);
+    }
+  }
   return <>
     {competidor !== undefined && <p role="alert" className="text-sm text-red-300">La cuenta de Inspiración no está disponible para la cuenta activa.</p>}
     <Link href="/dashboard/inspiracion?vista=comparar" className="inline-block rounded-md bg-violet-200 px-4 py-2 text-sm font-medium text-zinc-950">Comparar rendimiento</Link>
-    <PanelInspiracion key={cuenta.id} registros={registros}
+    <PanelInspiracion key={cuenta.id} registros={registros} redesPorMarca={redesPorMarca}
       guardarAction={guardarCompetidor.bind(null, cuenta.id)} />
   </>;
 }
@@ -56,7 +66,6 @@ export default function InspiracionPage({ searchParams }: { searchParams: Busque
   return (
     <section className="space-y-4" aria-labelledby="competencia-titulo">
       <h1 id="competencia-titulo" className="text-3xl font-bold tracking-tight">Inspiración</h1>
-      <Suspense fallback={null}><PanelSocial externo busqueda={searchParams} /></Suspense>
       <Suspense fallback={<p className="text-sm text-zinc-400">Cargando cuentas…</p>}><Contenido searchParams={searchParams} /></Suspense>
     </section>
   );

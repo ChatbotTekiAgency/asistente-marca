@@ -84,6 +84,7 @@ export const competidores = pgTable("competidores", {
   creadoEn: timestamp("creado_en", { withTimezone: true }).defaultNow().notNull(),
   actualizadoEn: timestamp("actualizado_en", { withTimezone: true }).defaultNow().notNull(),
 }, (tabla) => [
+  uniqueIndex("competidores_cuenta_id_idx").on(tabla.cuentaId, tabla.id),
   uniqueIndex("competidores_cuenta_username_idx").on(tabla.cuentaId, tabla.username),
   check("competidores_username_normalizado", sql`${tabla.username} ~ '^[a-z0-9._]{1,30}$'`),
   check("inspiracion_tipo_valido", sql`${tabla.tipo} IN ('competidor', 'referente')`),
@@ -511,6 +512,7 @@ export const evidenciasIdeas = pgTable("evidencias_ideas", {
 export const perfilesSociales = pgTable("perfiles_sociales", {
   id: uuid("id").primaryKey().defaultRandom(),
   cuentaId: uuid("cuenta_id").notNull().references(() => cuentas.id),
+  competidorId: uuid("competidor_id"),
   plataforma: text("plataforma", { enum: ["instagram", "facebook", "tiktok", "linkedin", "x"] }).notNull(),
   rol: text("rol", { enum: ["propio", "competidor", "referente"] }).notNull(),
   username: text("username").notNull(),
@@ -518,6 +520,10 @@ export const perfilesSociales = pgTable("perfiles_sociales", {
   externoId: text("externo_id"),
   reservadoHasta: timestamp("reservado_hasta", { withTimezone: true }),
 }, (t) => [
+  foreignKey({ name: "perfiles_sociales_competidor_cuenta_fk", columns: [t.cuentaId, t.competidorId],
+    foreignColumns: [competidores.cuentaId, competidores.id] }),
+  index("perfiles_sociales_competidor_idx").on(t.competidorId),
+  check("perfiles_sociales_competidor_externo", sql`${t.competidorId} IS NULL OR ${t.rol} <> 'propio'`),
   uniqueIndex("perfiles_sociales_identidad_idx").on(t.cuentaId, t.plataforma, t.username),
   check("perfiles_sociales_plataforma_valida", sql`${t.plataforma} IN ('instagram','facebook','tiktok','linkedin','x')`),
   check("perfiles_sociales_rol_valido", sql`${t.rol} IN ('propio','competidor','referente')`),

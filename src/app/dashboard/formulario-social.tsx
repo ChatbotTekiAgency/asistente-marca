@@ -7,13 +7,13 @@ const boton = "rounded-md bg-violet-700 px-3 py-2 font-medium text-white disable
 type Respuesta = Awaited<ReturnType<typeof gestionarPerfilSocial>>;
 type Props = { accion: (prev: Respuesta | null, datos: FormData) => Promise<Respuesta> };
 
-export function FormularioSocial({ accion, perfil, externo = false }: Props & {
-  perfil?: { id: string; maxUsd: number }; externo?: boolean;
+export function FormularioSocial({ accion, perfil, pendientes }: Props & {
+  perfil?: { id: string; maxUsd: number }; pendientes?: { id: string; etiqueta: string }[];
 }) {
   const [resultado, ejecutar, pendiente] = useActionState(accion, null);
   return <form action={ejecutar} className="space-y-2">
     <fieldset disabled={pendiente} className="flex flex-wrap items-end gap-3">
-      <input type="hidden" name="accion" value={perfil ? "capturar" : "agregar"} />
+      <input type="hidden" name="accion" value={perfil ? "capturar" : pendientes ? "asignar" : "agregar"} />
       {perfil ? <>
         <input type="hidden" name="perfil" value={perfil.id} />
         <label className="grid gap-1">Cantidad
@@ -21,6 +21,14 @@ export function FormularioSocial({ accion, perfil, externo = false }: Props & {
         </label>
         <button className={boton}>{pendiente ? "Consultando Apify…" : "Traer publicaciones"}</button>
         <p className="self-center text-sm text-zinc-400">Tope por corrida USD {perfil.maxUsd.toFixed(2)}</p>
+      </> : pendientes ? <>
+        <label className="grid gap-1">Perfil ya importado
+          <select name="perfil" className={control} defaultValue="" required>
+            <option value="" disabled>Seleccionar perfil</option>
+            {pendientes.map(({ id, etiqueta }) => <option key={id} value={id}>{etiqueta}</option>)}
+          </select>
+        </label>
+        <button className={boton}>Vincular perfil existente</button>
       </> : <>
         <label className="grid gap-1">Plataforma
           <select name="plataforma" className={control}><option value="facebook">Facebook</option><option value="tiktok">TikTok</option>
@@ -29,9 +37,7 @@ export function FormularioSocial({ accion, perfil, externo = false }: Props & {
         <label className="grid min-w-28 flex-1 gap-1">URL del perfil
           <input type="url" name="url" maxLength={500} className={control} required />
         </label>
-        {externo ? <label className="grid gap-1">Clasificación
-          <select name="rol" className={control}><option value="competidor">Competidor</option><option value="referente">Referente</option></select>
-        </label> : <input type="hidden" name="rol" value="propio" />}
+
         <button className={boton}>{pendiente ? "Guardando…" : "Vincular perfil"}</button>
       </>}
     </fieldset>

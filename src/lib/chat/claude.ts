@@ -53,7 +53,7 @@ export function responderClaude(cuenta: { id: string; username: string }, config
         async ({ plataforma, cantidad }) => {
           const filas = await leerPublicacionesSociales(cuenta.id, { plataforma, limite: cantidad });
           return { estado: filas.length ? "ok" : "sin_datos", publicaciones:
-            filas.map(({ plataforma, username, rol, publicacion, captura }) => ({ plataforma, username, rol, url: publicacion.url,
+            filas.map(({ plataforma, username, rol, marcaExterna, cuentaExterna, publicacion, captura }) => ({ plataforma, username, rol, marcaExterna: marcaExterna || cuentaExterna, url: publicacion.url,
             publicadaEn: publicacion.publicadaEn, capturadaEn: captura?.capturadaEn ?? null,
             formato: publicacion.tipo, textoNoConfiable: publicacion.texto?.slice(0, 180),
             reacciones: captura?.reacciones ?? null, compartidos: captura?.compartidos ?? null,

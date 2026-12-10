@@ -511,3 +511,9 @@ Chat consultó Facebook y recuperó la publicación más reciente de MundoYamaha
 ### Activación de captura para las redes integradas
 
 LinkedIn y X ya tienen actores predeterminados y se habilitan en los entornos con Apify configurado. Para X se usa Twitter Scraper Lite, cuyo esquema admite búsquedas por autor y capturas de pocas publicaciones. El tope por corrida es USD 0,50 para LinkedIn y X. Instagram, Facebook y TikTok conservan sus topes. LinkedIn admite páginas empresariales públicas. La activación mantiene las corridas manuales.
+
+### Pilares simplificados y redes por marca externa
+
+Marca ofrece una ficha fija por canal, con tres campos: cómo habla la marca, qué publica y qué evita. Los pilares anteriores se conservan en el mismo historial del perfil. Cuando se define un pilar fijo, Chat e Ideas lo priorizan para su canal.
+
+La migración 0019 añade el vínculo de cada perfil social externo con su competidor o referente y valida que ambos pertenezcan a la cuenta activa. Los perfiles históricos de Instagram se enlazan por identidad coincidente. Desde Publicaciones y redes se puede añadir un perfil o asignar uno ya importado, conservando publicaciones y capturas. Los perfiles de otras redes aparecen en la tarjeta de su marca y comparten su clasificación vigente.

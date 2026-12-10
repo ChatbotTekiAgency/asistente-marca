@@ -259,3 +259,14 @@ test("mantiene el límite del bloque incluso con todos los campos y caracteres m
   assert.equal(datos.pilares.length, 3);
   assert.equal(datos.identidadVisual.paleta.length, 6);
 });
+
+test("admite un pilar fijo por red y prioriza su voz sobre el formato histórico", () => {
+  const anterior = { nombre: "Comunidad", descripcion: "Guía anterior" };
+  const fijo = { fijo: true, nombre: "Instagram", redes: ["Instagram"], comunicacion: "Cercana" };
+  const datos = perfilMarcaSchema.parse({ pilares: [anterior, fijo] });
+  assert.equal(datos.pilares.length, 2);
+  assert.deepEqual(construirContextoMarca(datos, "Instagram")?.pilares?.map((pilar) => pilar.nombre), ["Instagram"]);
+  assert.deepEqual(construirContextoMarca(datos, "TikTok")?.pilares?.map((pilar) => pilar.nombre), ["Comunidad"]);
+  assert.equal(perfilMarcaSchema.safeParse({ pilares: [fijo, fijo] }).success, false);
+  assert.equal(perfilMarcaSchema.safeParse({ pilares: [{ ...fijo, redes: ["Instagram", "TikTok"] }] }).success, false);
+});

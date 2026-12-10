@@ -30,6 +30,9 @@ export const camposEstrategicos = {
   contenido: "Contenido e interacciones", intencion: "Intención comercial", restricciones: "Lineamientos y restricciones",
 } as const;
 
+export const camposPilarFijo = { comunicacion: "Cómo habla la marca", contenido: "Qué publica", restricciones: "Qué evita" } as const;
+export const limitePilarFijo = 300;
+
 export const limitesPilar = { cantidad: 8, nombre: 100, descripcion: 600, objetivo: 600, temas: 6, tema: 160 };
 
 function texto(maximo: number) {
@@ -42,6 +45,7 @@ const camposSchema = Object.fromEntries(camposMarca.map((campo) => [
 ])) as Record<CampoMarca, z.ZodDefault<z.ZodString>>;
 
 export const pilarSchema = z.strictObject({
+  fijo: z.literal(true).optional(),
   redes: z.array(z.enum(redesSociales)).max(redesSociales.length)
     .refine((redes) => new Set(redes).size === redes.length, "Selecciona cada canal una sola vez.").optional(),
   comportamiento: texto(600).optional(), audiencia: texto(600).optional(), comunicacion: texto(600).optional(),
@@ -51,12 +55,20 @@ export const pilarSchema = z.strictObject({
   objetivo: texto(limitesPilar.objetivo).default(""),
   temas: z.array(texto(limitesPilar.tema).min(1))
     .max(limitesPilar.temas, `Máximo ${limitesPilar.temas} temas por pilar.`).default([]),
-});
+}).refine(({ fijo, redes, nombre, comunicacion, contenido, restricciones }) =>
+  !fijo || (redes?.length === 1 && redes[0] === nombre &&
+    [comunicacion, contenido, restricciones].every((valor) => (valor?.length ?? 0) <= limitePilarFijo)),
+"Cada pilar fijo corresponde a una red y cada campo admite hasta 300 caracteres.");
 
 export const perfilMarcaSchema = z.strictObject({
   ...camposSchema,
   identidadVisual: identidadVisualSchema.prefault({}),
-  pilares: z.array(pilarSchema).max(limitesPilar.cantidad, `Máximo ${limitesPilar.cantidad} pilares.`).default([]),
+  pilares: z.array(pilarSchema).max(limitesPilar.cantidad + redesSociales.length)
+    .refine((pilares) => {
+      const fijos = pilares.filter((pilar) => pilar.fijo);
+      return pilares.length - fijos.length <= limitesPilar.cantidad &&
+        new Set(fijos.map(({ nombre }) => nombre)).size === fijos.length;
+    }, "Cada red admite un solo pilar fijo.").default([]),
 });
 
 export const guardarPerfilSchema = z.strictObject({

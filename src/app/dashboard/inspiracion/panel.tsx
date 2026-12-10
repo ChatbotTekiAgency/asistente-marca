@@ -12,8 +12,8 @@ import { mensajesCompetidor, perfilInstagram, type EstadoCompetidor } from "@/li
 type Registro = { id: string; username: string; url: string; nombre: string | null; descripcion: string | null;
   activo: boolean; tipo: "competidor" | "referente"; revision: string };
 
-export function PanelInspiracion({ registros, guardarAction }: {
-  registros: Registro[]; guardarAction: (entrada: unknown) => Promise<EstadoCompetidor>;
+export function PanelInspiracion({ registros, redesPorMarca, guardarAction }: {
+  registros: Registro[]; redesPorMarca: Record<string, string[]>; guardarAction: (entrada: unknown) => Promise<EstadoCompetidor>;
 }) {
   const [editor, setEditor] = useState<Registro | "nuevo" | null>(null);
   const [resultado, setResultado] = useState<EstadoCompetidor>();
@@ -124,8 +124,11 @@ export function PanelInspiracion({ registros, guardarAction }: {
             </div>
             {item.descripcion && <p className="whitespace-pre-wrap break-words text-sm text-zinc-300">{item.descripcion}</p>}
             <p className="text-xs text-zinc-400">{item.tipo === "competidor" ? "Competidor" : "Referente de inspiración"}</p>
+            {!!redesPorMarca[item.id]?.length && <ul className="flex flex-wrap gap-2 text-xs text-zinc-300">
+              {redesPorMarca[item.id].map((perfil) => <li key={perfil} className="rounded border border-white/10 px-2 py-1">{perfil}</li>)}
+            </ul>}
             <div className="flex flex-wrap gap-2">
-              <Button asChild variant="outline" size="sm"><Link href={`/dashboard/inspiracion?competidor=${item.id}`}>Publicaciones</Link></Button>
+              <Button asChild variant="outline" size="sm"><Link href={`/dashboard/inspiracion?competidor=${item.id}`}>Publicaciones y redes</Link></Button>
               <Button variant="outline" size="sm" disabled={pendiente} onClick={() => abrir(item)}>Editar</Button>
               {item.activo && <Button size="sm" variant="ghost" disabled={pendiente} onClick={() =>
                 enviar({ accion: "desactivar", id: item.id, revision: item.revision })}>Desactivar</Button>}

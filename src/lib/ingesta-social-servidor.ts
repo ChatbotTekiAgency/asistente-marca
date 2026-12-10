@@ -1,7 +1,7 @@
 import "server-only";
 import { and, desc, eq, gte, lt, inArray, isNull, or, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { capturasSociales, corridasSociales, perfilesSociales, publicacionesSociales } from "@/db/schema";
+import { capturasSociales, competidores, corridasSociales, perfilesSociales, publicacionesSociales } from "@/db/schema";
 import { conBaseTransaccional } from "@/db/transacciones";
 import { env } from "@/env";
 import { configuracionApifyCompetidores } from "@/lib/inspiracion/apify";
@@ -23,30 +23,34 @@ export function configuracionSocial(plataforma: PlataformaPublica) {
   return { actor, maxUsd: plataforma === "facebook" ? apify.maxUsd : 0.50 };
 }
 
-export async function leerPerfilesSociales(cuentaId: string, externo: boolean) {
+export async function leerPerfilesSociales(cuentaId: string, externo: boolean, competidorId?: string) {
   return db.select().from(perfilesSociales).where(and(eq(perfilesSociales.cuentaId, cuentaId),
-    inArray(perfilesSociales.rol, externo ? ["competidor", "referente"] : ["propio"])))
+    inArray(perfilesSociales.rol, externo ? ["competidor", "referente"] : ["propio"]),
+    competidorId ? eq(perfilesSociales.competidorId, competidorId) : undefined))
     .orderBy(perfilesSociales.plataforma, perfilesSociales.username);
 }
 
 export async function leerPublicacionesSociales(cuentaId: string, filtros: {
-  plataforma?: PlataformaPublica; perfil?: string; externo?: boolean; limite?: number; desde?: string; hasta?: string; tipo?: string;
+  plataforma?: PlataformaPublica; perfil?: string; competidorId?: string; externo?: boolean; limite?: number; desde?: string; hasta?: string; tipo?: string;
 } = {}) {
   const captura = db.select().from(capturasSociales)
     .where(eq(capturasSociales.publicacionId, publicacionesSociales.id))
     .orderBy(desc(capturasSociales.capturadaEn), desc(capturasSociales.id)).limit(1).as("ultima_social");
   return db.select({
     publicacion: publicacionesSociales, plataforma: perfilesSociales.plataforma,
-    username: perfilesSociales.username, rol: perfilesSociales.rol,
+    username: perfilesSociales.username, rol: sql<"propio" | "competidor" | "referente">`coalesce(${competidores.tipo}, ${perfilesSociales.rol})`,
+    marcaExterna: competidores.nombre, cuentaExterna: competidores.username,
     captura: { capturadaEn: captura.capturadaEn, reacciones: captura.reacciones, compartidos: captura.compartidos,
       reproducciones: captura.reproducciones, seguidores: captura.seguidores },
   }).from(publicacionesSociales)
     .innerJoin(perfilesSociales, eq(perfilesSociales.id, publicacionesSociales.perfilId))
+    .leftJoin(competidores, eq(competidores.id, perfilesSociales.competidorId))
     .leftJoinLateral(captura, sql`true`)
     .where(and(eq(perfilesSociales.cuentaId, cuentaId),
       inArray(perfilesSociales.rol, filtros.externo === undefined ? ["propio","competidor","referente"]
         : filtros.externo ? ["competidor","referente"] : ["propio"]),
       filtros.plataforma ? eq(perfilesSociales.plataforma, filtros.plataforma) : undefined,
+      filtros.competidorId ? eq(perfilesSociales.competidorId, filtros.competidorId) : undefined,
       filtros.perfil ? eq(perfilesSociales.id, filtros.perfil) : undefined,
       filtros.tipo ? eq(publicacionesSociales.tipo, filtros.tipo) : undefined,
       filtros.desde ? gte(publicacionesSociales.publicadaEn, new Date(filtros.desde + "T05:00:00Z")) : undefined,
