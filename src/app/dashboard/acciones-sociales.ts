@@ -24,7 +24,7 @@ export async function gestionarPerfilSocial(esperada: string, _: Respuesta | nul
   try {
     if (datos.accion === "capturar") {
       const resultado = await capturarPerfilSocial(cuenta.id, datos.perfil, datos.cantidad);
-      revalidatePath("/dashboard");
+      revalidatePath("/dashboard", "layout");
       return resultado;
     }
     const perfil = perfilPublico(datos.plataforma, datos.url);
@@ -32,7 +32,7 @@ export async function gestionarPerfilSocial(esperada: string, _: Respuesta | nul
     const [nuevo] = await db.insert(perfilesSociales).values({
       ...perfil, cuentaId: cuenta.id, plataforma: datos.plataforma, rol: datos.rol,
     }).onConflictDoNothing().returning({ id: perfilesSociales.id });
-    revalidatePath("/dashboard");
+    revalidatePath("/dashboard", "layout");
     return nuevo ? { ok: true, mensaje: "Perfil vinculado a la marca." }
       : { ok: false, mensaje: "Este perfil ya está vinculado a la marca." };
   } catch {

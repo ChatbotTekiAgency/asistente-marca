@@ -54,6 +54,24 @@ export async function PanelSocial({ externo = false, busqueda }: {
       </select></label>
       <button className="rounded border p-2">Filtrar perfiles sociales</button>
     </form>}
+    {externo && plataforma && filas.length > 0 && (
+      <div className="rounded-md border p-3">
+        <h3 className="font-medium">Comparación de reacciones · {nombrePlataforma[plataforma]}</h3>
+        <p className="text-sm text-zinc-400">Mediana por perfil en la selección visible. Los registros sin reacciones informadas cuentan solo para la cobertura.</p>
+        <ul className="mt-2 space-y-1 text-sm">
+          {[...new Set(filas.map(({ username }) => username))].map((username) => {
+            const grupo = filas.filter((fila) => fila.username === username);
+            const valores = grupo.flatMap(({ captura }) => captura?.reacciones == null ? [] : [captura.reacciones])
+              .sort((a, b) => a - b);
+            const medio = Math.floor(valores.length / 2);
+            const mediana = valores.length === 0 ? null
+              : valores.length % 2 === 1 ? valores[medio] : (valores[medio - 1] + valores[medio]) / 2;
+            return <li key={username}>@{username} · {mediana === null ? "Sin datos" : numero.format(mediana)}
+              {" · "}{valores.length}/{grupo.length} publicaciones con datos</li>;
+          })}
+        </ul>
+      </div>
+    )}
     {filas.length > 0 && <div className="overflow-auto">
       <table className="w-full text-left text-sm"><thead><tr>
         {["Publicación", "Perfil", "Fecha", "Formato", "Me gusta o reacciones", "Compartidos", "Reproducciones", "Engagement", "Alcance"]
@@ -63,7 +81,10 @@ export async function PanelSocial({ externo = false, busqueda }: {
           const porcentaje = calcularEngagement(captura?.reacciones?.toString() ?? null, captura?.seguidores?.toString() ?? null);
           return <tr className="border-t" key={publicacion.id}>
             <td className="p-2"><a className="text-violet-200" href={publicacion.url} target="_blank" rel="noreferrer">
-              {publicacion.texto?.slice(0,100) || "Ver publicación"}</a></td>
+              {publicacion.texto?.slice(0,100) || "Ver publicación"}</a>
+              {publicacion.medios[0] && <a className="mt-1 block text-xs text-zinc-300 underline"
+                href={publicacion.medios[0]} target="_blank" rel="noreferrer">Ver medio de origen</a>}
+            </td>
             <td className="p-2">{plataforma === "instagram" ? "Instagram" : nombrePlataforma[plataforma]} · @{username}</td>
             <td className="p-2">{fecha.format(publicacion.publicadaEn)}</td>
             <td className="p-2">{publicacion.tipo}</td>

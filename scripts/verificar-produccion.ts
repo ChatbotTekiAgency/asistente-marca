@@ -128,6 +128,24 @@ async function verificar() {
       });
       if (!respuesta.ok) throw new Error(`Apify rechazó la conexión: HTTP ${respuesta.status}.`);
       console.log(`Apify verificado: cantidad sugerida para competidores ${limite}, USD ${costo} por corrida.`);
+      if (produccion && variables.AUDITAR_CORRIDAS_SOCIALES === "1") {
+        for (const actor of ["apify~facebook-posts-scraper", "clockworks~tiktok-scraper"]) {
+          const listado = await fetch(`https://api.apify.com/v2/acts/${actor}/runs?desc=1&limit=3`, {
+            headers: { authorization: `Bearer ${variables.APIFY_TOKEN.trim()}` }, signal: AbortSignal.timeout(12_000),
+          });
+          if (!listado.ok) {
+            console.log(`Historial ${actor}: HTTP ${listado.status}.`);
+            continue;
+          }
+          const { data } = await listado.json();
+          console.log(`Historial ${actor}:`, data.items.map((run: {
+            id: string; status: string; startedAt: string; usageTotalUsd?: number; externalChargedTotalUsd?: number;
+          }) => ({
+            id: run.id, estado: run.status, fecha: run.startedAt, consumoUsd: run.usageTotalUsd,
+            cargoActorUsd: run.externalChargedTotalUsd,
+          })));
+        }
+      }
     }
 
   }

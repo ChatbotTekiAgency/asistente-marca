@@ -50,11 +50,15 @@ export function responderClaude(cuenta: { id: string; username: string }, config
         async ({ red }) => ({ estado: marca ? "ok" : "sin_datos", perfil: marca && construirContextoMarca(marca, red) })),
       consultarOtrasRedes: lectura("Consulta publicaciones públicas de TikTok, Facebook, LinkedIn o X de la marca activa y sus referentes. Puedes filtrar por plataforma. Mantén separadas las unidades y plataformas. Cada métrica nula es desconocida y una reproducción no expresa alcance único.",
         z.strictObject({ plataforma: plataformaPublica.optional(), cantidad: z.number().int().min(1).max(10).default(5) }),
-        async ({ plataforma, cantidad }) => ({ publicaciones: (await leerPublicacionesSociales(cuenta.id, { plataforma, limite: cantidad }))
-          .map(({ plataforma, username, rol, publicacion, captura }) => ({ plataforma, username, rol, url: publicacion.url,
-            publicadaEn: publicacion.publicadaEn, formato: publicacion.tipo, textoNoConfiable: publicacion.texto?.slice(0, 180),
+        async ({ plataforma, cantidad }) => {
+          const filas = await leerPublicacionesSociales(cuenta.id, { plataforma, limite: cantidad });
+          return { estado: filas.length ? "ok" : "sin_datos", publicaciones:
+            filas.map(({ plataforma, username, rol, publicacion, captura }) => ({ plataforma, username, rol, url: publicacion.url,
+            publicadaEn: publicacion.publicadaEn, capturadaEn: captura?.capturadaEn ?? null,
+            formato: publicacion.tipo, textoNoConfiable: publicacion.texto?.slice(0, 180),
             reacciones: captura?.reacciones ?? null, compartidos: captura?.compartidos ?? null,
-            reproducciones: captura?.reproducciones ?? null, seguidores: captura?.seguidores ?? null })) })),
+            reproducciones: captura?.reproducciones ?? null, seguidores: captura?.seguidores ?? null })) };
+        }),
       ...crearHerramientasCompetencia(db, cuenta, lectura),
       ...crearHerramientasInstagram(db, cuenta.id, lectura),
     };

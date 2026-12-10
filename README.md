@@ -21,6 +21,14 @@ Las cuotas y los presupuestos se calculan en el servidor. Ideas muestra una esti
 
 Cada captura de Instagram se inicia manualmente y tiene un tope de USD 0,25 por corrida. Apify puede devolver menos publicaciones que las solicitadas si el perfil tiene menos contenido público o alcanza el tope. Para la cuenta propia, mantén Analítica abierta hasta recibir el resumen. La ingesta actualiza publicaciones ya conocidas y guarda una nueva captura de métricas sin borrar el historial.
 
+## Perfiles y capturas multicanal
+
+En Analítica, vincula las redes adicionales a la marca activa mediante la URL pública del perfil. Para MundoYamaha se reutiliza la cuenta existente. Selecciona una cantidad y pulsa **Traer publicaciones** para ejecutar una corrida manual. Inspiración usa el mismo proceso y permite elegir la clasificación del perfil externo. En Marca puedes consultar los perfiles propios vinculados. El tope por corrida mostrado en el formulario es USD 0,25 para Instagram y Facebook y USD 0,50 para TikTok.
+
+Instagram conserva su historial en sus tablas originales. La migración `0018` vincula los perfiles históricos a la marca y añade las tablas de perfiles, publicaciones, métricas y corridas para las demás redes. Los recursos guardados son enlaces al medio de origen. Chat puede consultar publicaciones de otras redes e Ideas puede usar muestras como contexto editorial.
+
+Los actores configurados por defecto para redes adicionales son `apify/facebook-posts-scraper` y `clockworks/tiktok-scraper`. LinkedIn y X permiten vincular perfiles. Para habilitar sus corridas manuales se requiere configurar, respectivamente, `APIFY_ACTOR_LINKEDIN=headofactors/linkedin-company-posts-scraper` o `APIFY_ACTOR_X=apidojo/tweet-scraper` en el servidor y desplegar.
+
 ## Cobertura y metodología de métricas
 
 Al pulsar **Traer publicaciones** en Analítica, Apify consulta las publicaciones y, en paralelo, los detalles del perfil. La captura guarda el recuento de seguidores únicamente si corresponde al perfil solicitado. Con el presupuesto de USD 0,25, el tope se reparte entre publicaciones (USD 0,20) y perfil (USD 0,05). Una consulta de perfil sin resultado válido deja disponible la importación de publicaciones. Las capturas anteriores conservan sus valores.
@@ -58,7 +66,7 @@ Los valores de tarifas expresan USD por millón de tokens. El costo real depende
 
 ## Datos y despliegue
 
-- Versiona las migraciones en `drizzle/` y aplica las pendientes con `npm run db:migrate` contra un `DATABASE_URL` cuyo destino hayas verificado. El esquema actual abarca `0000` a `0017`. Aplicar migraciones actualiza el esquema. El traspaso de registros entre ramas es una operación separada.
+- Versiona las migraciones en `drizzle/` y aplica las pendientes con `npm run db:migrate` contra un `DATABASE_URL` cuyo destino hayas verificado. El esquema actual abarca `0000` a `0018`. Aplicar migraciones actualiza el esquema. El traspaso de registros entre ramas es una operación separada.
 - Para importar un archivo de Instagram propio, ejecuta `npm run instagram:importar -- --archivo ruta/al/archivo.json --cuenta UUID`. Para revisar el archivo sin escribir, usa `--validar --usuario nombre` en lugar de `--cuenta`. Para importaciones de competencia usa la ficha de Inspiración o pasa `--cuenta` y `--competidor` al importador.
 - `GET /api/health` comprueba conectividad con PostgreSQL. La compilación de producción en Vercel valida además las configuraciones de Claude, comprueba los modelos mediante conteo de tokens y compara el historial de Drizzle con los archivos del proyecto. Detecta configuraciones incompletas antes de exponer el despliegue. La validación del esquema no sustituye el control de registros ni las pruebas de cada flujo.
 - Después de comprobar el destino y las variables de producción, usa `vercel deploy --prod --skip-domain` para compilar sin mover el dominio. Revisa el despliegue y luego usa `vercel promote <despliegue>` para asignarlo al dominio.

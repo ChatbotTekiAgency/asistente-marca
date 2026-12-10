@@ -20,7 +20,8 @@ export function configuracionSocial(plataforma: PlataformaPublica) {
   const [variable, predeterminado] = actores[plataforma];
   const actor = process.env[variable]?.trim() || predeterminado;
   if (!apify || !/^[a-zA-Z0-9_-]+\/[a-zA-Z0-9_-]+$/.test(actor)) return null;
-  return { actor, maxUsd: apify.maxUsd };
+  // Clockworks rechaza por API el tope general de USD 0,25 antes de crear una corrida.
+  return { actor, maxUsd: plataforma === "tiktok" ? 0.50 : apify.maxUsd };
 }
 
 export async function leerPerfilesSociales(cuentaId: string, externo: boolean) {
@@ -38,7 +39,7 @@ export async function leerPublicacionesSociales(cuentaId: string, filtros: {
   return db.select({
     publicacion: publicacionesSociales, plataforma: perfilesSociales.plataforma,
     username: perfilesSociales.username, rol: perfilesSociales.rol,
-    captura: { reacciones: captura.reacciones, compartidos: captura.compartidos,
+    captura: { capturadaEn: captura.capturadaEn, reacciones: captura.reacciones, compartidos: captura.compartidos,
       reproducciones: captura.reproducciones, seguidores: captura.seguidores },
   }).from(publicacionesSociales)
     .innerJoin(perfilesSociales, eq(perfilesSociales.id, publicacionesSociales.perfilId))
@@ -79,6 +80,8 @@ export async function capturarPerfilSocial(cuentaId: string, perfilId: string, c
     finalizada = ["SUCCEEDED", "FAILED", "ABORTED", "TIMED-OUT"].includes(run.status);
     if (run.status !== "SUCCEEDED") return { ok: false, mensaje: "Apify no completó la captura." };
     const { items } = await client.dataset(run.defaultDatasetId).listItems({ limit: cantidad });
+    const costo = typeof run.externalChargedTotalUsd === "number"
+      ? run.externalChargedTotalUsd + (run.usageTotalUsd ?? 0) : run.usageTotalUsd ?? null;
     const filas = new Map<string, PublicacionSocial>();
     for (const item of items) {
       const fila = normalizarPublicacion(perfil.plataforma, perfil.username, item);
@@ -87,7 +90,7 @@ export async function capturarPerfilSocial(cuentaId: string, perfilId: string, c
     await conBaseTransaccional((conn) => conn.transaction(async (tx) => {
       const [guardada] = await tx.insert(corridasSociales).values({
         id: run.id, perfilId, actor: config.actor, iniciadaEn, solicitadas: cantidad, importadas: filas.size,
-        costoUsd: run.usageTotalUsd ?? null,
+        costoUsd: costo,
       }).onConflictDoNothing().returning({ id: corridasSociales.id });
       if (!guardada) return;
       const externoId = [...filas.values()].find((fila) => fila.perfilExterno)?.perfilExterno;
@@ -103,7 +106,15 @@ export async function capturarPerfilSocial(cuentaId: string, perfilId: string, c
       }
     }));
     return { ok: filas.size > 0, mensaje: `${filas.size} de ${cantidad} publicaciones guardadas.`,
-      costo: run.usageTotalUsd ?? null };
+      costo };
+  } catch (error) {
+    const detalle = error && typeof error === "object" ? error as { statusCode?: unknown; type?: unknown } : {};
+    const codigo = typeof detalle.statusCode === "number" ? detalle.statusCode : null;
+    const tipo = typeof detalle.type === "string" && /^[a-z0-9_-]{1,80}$/i.test(detalle.type) ? detalle.type : null;
+    if (codigo && codigo >= 400 && codigo < 500) finalizada = true;
+    console.error("Captura social fallida", { plataforma: perfil.plataforma, codigo, tipo });
+    return { ok: false, mensaje: codigo ? `Apify rechazó la consulta (HTTP ${codigo}${tipo ? ", " + tipo : ""}).`
+      : "No se pudo recuperar o guardar la captura. Revisa el historial de Apify." };
   } finally {
     if (finalizada) await db.update(perfilesSociales).set({ reservadoHasta: null })
       .where(and(filtro, eq(perfilesSociales.reservadoHasta, hasta)));

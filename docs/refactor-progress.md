@@ -461,7 +461,7 @@ Los archivos principales modificados fueron las rutas de Analítica, Inspiració
 - [x] Consulta de seguidores de Instagram conectada a la captura manual. Se conserva el tope total de USD 0,25. La API de publicaciones ocupa hasta USD 0,20 y la consulta del perfil hasta USD 0,05.
 - [x] Lint, TypeScript y 33 pruebas locales aprobados para el cambio de Instagram.
 - [x] Captura y visualización verificadas en producción. Una captura de @tekiagencia actualizó una publicación y mostró 15,84 % de engagement; alcance «No disponible».
-- [ ] Adaptadores, modelo multicanal, módulos de la aplicación y migraciones.
+- [x] Adaptadores, modelo multicanal, módulos de la aplicación y migración aditiva. Comparación básica por plataforma en Inspiración, sin mezclar unidades entre redes.
 - [ ] Validación multicanal con MundoYamaha.
 
 ### Actores identificados
@@ -484,7 +484,7 @@ Analítica permite agregar perfiles propios y filtrar sus publicaciones por red,
 
 Facebook y TikTok usan los actores indicados como valores iniciales. Las variables opcionales APIFY_ACTOR_FACEBOOK y APIFY_ACTOR_TIKTOK solo deben apuntar a actores compatibles con los campos de esos adaptadores. Si se autoriza una prueba posterior, APIFY_ACTOR_LINKEDIN puede configurarse como headofactors/linkedin-company-posts-scraper y APIFY_ACTOR_X como apidojo/tweet-scraper. LinkedIn y X quedan desactivados por defecto. La tarifa anunciada para X parte de USD 0,40 por mil resultados; el costo efectivo de un lote corto depende del actor y el plan.
 
-Cada corrida requiere una acción manual y tiene el tope de Apify configurado, limitado a USD 0,25. Las métricas faltantes quedan nulas. En otras redes, engagement es el recuento disponible de Me gusta o reacciones dividido entre seguidores de la misma captura, por 100, si hay un denominador mayor de cero. La visualización de alcance permanece como «No disponible». Los valores de plataformas distintas se presentan por separado en las consultas de Chat.
+Cada corrida requiere una acción manual. El tope de Facebook e Instagram es USD 0,25. Para TikTok se configuró USD 0,50 después de que Apify rechazara USD 0,25 antes de crear la corrida. Las métricas faltantes quedan nulas. En otras redes, engagement es el recuento disponible de Me gusta o reacciones dividido entre seguidores de la misma captura, por 100, si hay un denominador mayor de cero. La visualización de alcance permanece como «No disponible». Los valores de plataformas distintas se presentan por separado en las consultas de Chat.
 
 - [x] Migración 0018 aplicada en Neon Dev. Historial 19/19, cinco perfiles de Instagram vinculados y huellas históricas preservadas.
 - [x] Suite local de 36 pruebas aprobada, incluidas validación de perfiles y normalización multicanal.
