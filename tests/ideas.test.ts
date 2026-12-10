@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { PGlite } from "@electric-sql/pglite";
 import { drizzle } from "drizzle-orm/pglite";
 import { readMigrationFiles } from "drizzle-orm/migrator";
-import { cuentas, posts, perfilesMarca, competidores, postsCompetidor, evidenciasIdeas, evaluacionesIdeas } from "../src/db/schema.ts";
+import { posts, perfilesMarca, competidores, postsCompetidor, evidenciasIdeas, evaluacionesIdeas } from "../src/db/schema.ts";
 import { crearRepositorioEvaluaciones } from "../src/lib/ideas/evaluaciones.ts";
 import type { DatosEvaluacion } from "../src/lib/ideas/evaluacion-contrato.ts";
 import { crearRepositorioIdeas, ErrorEvidenciaIdea } from "../src/lib/ideas/repositorio.ts";
@@ -33,7 +33,9 @@ test("migra sin alterar datos, guarda ideas y evidencia por cuenta y protege rei
   const db = drizzle(client);
   const migraciones = readMigrationFiles({ migrationsFolder: "drizzle" });
   for (const m of migraciones.slice(0, 10)) await client.exec(m.sql.join("\n"));
-  const [marca, otra] = await db.insert(cuentas).values([{ username: "marca", igUserId: "1" }, { username: "otra", igUserId: "2" }]).returning();
+  const { rows: [marca, otra] } = await client.query<{ id: string }>(
+    "INSERT INTO cuentas (username, ig_user_id) VALUES ('marca', '1'), ('otra', '2') RETURNING id",
+  );
   const fecha = new Date("2026-11-01T12:00:00Z");
   const [post, ajeno] = await db.insert(posts).values([marca, otra].map(({ id }, i) => ({
     cuentaId: id, instagramId: String(i), shortcode: `Post_${i}`, url: `https://www.instagram.com/p/Post_${i}/`,
@@ -107,7 +109,9 @@ test("conserva ideas anteriores y guarda revisiones de evaluación aisladas con 
   const db = drizzle(client);
   const migraciones = readMigrationFiles({ migrationsFolder: "drizzle" });
   for (const m of migraciones.slice(0, 12)) await client.exec(m.sql.join("\n"));
-  const [marca, otra] = await db.insert(cuentas).values([{ username: "marca", igUserId: "1" }, { username: "otra", igUserId: "2" }]).returning();
+  const { rows: [marca, otra] } = await client.query<{ id: string }>(
+    "INSERT INTO cuentas (username, ig_user_id) VALUES ('marca', '1'), ('otra', '2') RETURNING id",
+  );
   const banco = crearRepositorioIdeas(db, marca.id);
   const idea = { titulo: "Marco editorial", concepto: "Marco", objetivo: "Educar", publico: "Agencias", pilar: "Estrategia",
     formato: "reel", gancho: "¿Cómo?", desarrollo: "Tres pasos", cta: "Guarda", justificacion: "Valor" };

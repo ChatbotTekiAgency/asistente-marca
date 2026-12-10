@@ -41,6 +41,7 @@ export const cuentas = pgTable("cuentas", {
   }),
 
   apifyReservadaHasta: timestamp("apify_reservada_hasta", { withTimezone: true }),
+  archivadaEn: timestamp("archivada_en", { withTimezone: true }),
 
   perfilMarca: jsonb("perfil_marca").$type<
     Record<string, unknown>
@@ -519,6 +520,7 @@ export const perfilesSociales = pgTable("perfiles_sociales", {
   url: text("url").notNull(),
   externoId: text("externo_id"),
   reservadoHasta: timestamp("reservado_hasta", { withTimezone: true }),
+  archivadoEn: timestamp("archivado_en", { withTimezone: true }),
 }, (t) => [
   foreignKey({ name: "perfiles_sociales_competidor_cuenta_fk", columns: [t.cuentaId, t.competidorId],
     foreignColumns: [competidores.cuentaId, competidores.id] }),

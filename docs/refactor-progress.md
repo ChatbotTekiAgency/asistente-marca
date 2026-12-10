@@ -517,3 +517,9 @@ LinkedIn y X ya tienen actores predeterminados y se habilitan en los entornos co
 Marca ofrece una ficha fija por canal, con tres campos: cómo habla la marca, qué publica y qué evita. Los pilares anteriores se conservan en el mismo historial del perfil. Cuando se define un pilar fijo, Chat e Ideas lo priorizan para su canal.
 
 La migración 0019 añade el vínculo de cada perfil social externo con su competidor o referente y valida que ambos pertenezcan a la cuenta activa. Los perfiles históricos de Instagram se enlazan por identidad coincidente. Desde Publicaciones y redes se puede añadir un perfil o asignar uno ya importado, conservando publicaciones y capturas. Los perfiles de otras redes aparecen en la tarjeta de su marca y comparten su clasificación vigente.
+
+### Selector de redes, perfiles y métricas por cuenta
+
+Analítica e Inspiración usan el mismo selector de redes, incluido Instagram. Una red vinculada muestra la URL guardada y permite editarla. Si cambia el usuario de Facebook, TikTok, LinkedIn o X, la captura posterior usa un perfil nuevo y la base conserva el anterior con sus publicaciones. Instagram protege el usuario de un perfil con publicaciones existentes para mantener el historial ligado a su origen.
+
+Las tablas muestran los campos que tienen datos para el perfil seleccionado. Las comparaciones separan las redes y muestran por perfil la mediana y su cobertura. La acción Eliminar cuenta activa retira esa cuenta del encabezado previa confirmación, conserva sus datos y activa otra cuenta disponible.

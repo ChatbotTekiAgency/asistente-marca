@@ -141,6 +141,13 @@
       "when": 1796943679288,
       "tag": "0019_perfiles_por_competidor",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796945251584,
+      "tag": "0020_retiro_cuentas_y_perfiles",
+      "breakpoints": true
     }
   ]
 }

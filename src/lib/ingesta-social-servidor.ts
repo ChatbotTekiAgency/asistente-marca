@@ -26,7 +26,7 @@ export function configuracionSocial(plataforma: PlataformaPublica) {
 export async function leerPerfilesSociales(cuentaId: string, externo: boolean, competidorId?: string) {
   return db.select().from(perfilesSociales).where(and(eq(perfilesSociales.cuentaId, cuentaId),
     inArray(perfilesSociales.rol, externo ? ["competidor", "referente"] : ["propio"]),
-    competidorId ? eq(perfilesSociales.competidorId, competidorId) : undefined))
+    competidorId ? eq(perfilesSociales.competidorId, competidorId) : undefined, isNull(perfilesSociales.archivadoEn)))
     .orderBy(perfilesSociales.plataforma, perfilesSociales.username);
 }
 
@@ -58,8 +58,9 @@ export async function leerPublicacionesSociales(cuentaId: string, filtros: {
     .orderBy(desc(publicacionesSociales.publicadaEn), desc(publicacionesSociales.id)).limit(filtros.limite ?? 100);
 }
 
-export async function capturarPerfilSocial(cuentaId: string, perfilId: string, cantidad: number) {
-  const filtro = and(eq(perfilesSociales.cuentaId, cuentaId), eq(perfilesSociales.id, perfilId));
+export async function capturarPerfilSocial(cuentaId: string, perfilId: string, cantidad: number, competidorId: string | null) {
+  const filtro = and(eq(perfilesSociales.cuentaId, cuentaId), eq(perfilesSociales.id, perfilId), isNull(perfilesSociales.archivadoEn),
+    competidorId ? eq(perfilesSociales.competidorId, competidorId) : eq(perfilesSociales.rol, "propio"));
   const [perfil] = await db.select().from(perfilesSociales).where(filtro);
   if (!perfil || perfil.plataforma === "instagram") return { ok: false, mensaje: "Perfil no disponible." };
   const config = configuracionSocial(perfil.plataforma);

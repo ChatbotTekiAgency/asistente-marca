@@ -1,5 +1,7 @@
 import { leerPerfilesSociales } from "@/lib/ingesta-social-servidor";
-import { nombrePlataforma } from "@/lib/ingesta-social";
+import { SelectorRedSocial } from "../selector-red-social";
+import { ComparacionSocial } from "./comparacion-social";
+import { nombrePlataforma, plataformaPublica } from "@/lib/ingesta-social";
 import { PanelSocial } from "../panel-social";
 import { Suspense } from "react";
 import Link from "next/link";
@@ -28,7 +30,14 @@ async function Contenido({ searchParams }: { searchParams: Busqueda }) {
   const registros = await crearRepositorioCompetencia(db, cuenta.id).listar().catch(() => null);
   if (!registros) return <p role="alert" className="text-sm text-red-300">No se pudieron cargar las cuentas de Inspiración. Recarga para reintentar.</p>;
   const parametros = await searchParams;
-  if (parametros.vista === "comparar") return <Comparacion cuentaId={cuenta.id} registros={registros} parametros={parametros} />;
+  if (parametros.vista === "comparar") {
+    const red = plataformaPublica.safeParse(parametros.red).data;
+    return <>
+      <SelectorRedSocial red={red ?? "instagram"} ruta="/dashboard/inspiracion" parametros={{ vista: "comparar" }} />
+      {red ? <ComparacionSocial cuentaId={cuenta.id} red={red} />
+        : <Comparacion cuentaId={cuenta.id} registros={registros} parametros={parametros} />}
+    </>;
+  }
   const { competidor, pagina: entradaPagina } = parametros;
   const id = z.uuid().safeParse(competidor);
   const pagina = typeof entradaPagina === "string" && /^[1-9]\d{0,4}$/.test(entradaPagina) ? Number(entradaPagina) : 1;
@@ -37,12 +46,11 @@ async function Contenido({ searchParams }: { searchParams: Busqueda }) {
     const resumen = await crearIngestasCompetidor(db, cuenta.id, seleccionado.id).consultar(pagina).catch(() => null);
     return <>
       <Link href="/dashboard/inspiracion" className="text-sm text-violet-200 hover:underline">Volver a Inspiración</Link>
-      <Suspense fallback={null}><PanelSocial marcaExterna={seleccionado} busqueda={searchParams} /></Suspense>
-      {resumen ? <PanelIngesta key={seleccionado.id} competidor={seleccionado} resumen={resumen} pagina={pagina}
+      <PanelSocial marcaExterna={seleccionado} busqueda={searchParams} instagram={resumen ? <PanelIngesta key={seleccionado.id} competidor={seleccionado} resumen={resumen} pagina={pagina}
         configurar={configuracionApifyCompetidores()}
         importarAction={importarArchivoCompetidor.bind(null, cuenta.id, seleccionado.id)}
         apifyAction={operarApifyCompetidor.bind(null, cuenta.id, seleccionado.id)} />
-        : <p role="alert" className="text-sm text-red-300">No se pudo cargar la ingesta. Recarga para reintentar.</p>}
+        : <p role="alert" className="text-sm text-red-300">No se pudo cargar la ingesta. Recarga para reintentar.</p>} />
     </>;
   }
   const perfiles = await leerPerfilesSociales(cuenta.id, true);

@@ -1,5 +1,6 @@
 "use client";
 import { useActionState } from "react";
+import type { PlataformaPublica } from "@/lib/ingesta-social";
 import type { gestionarPerfilSocial } from "./acciones-sociales";
 
 const control = "min-w-0 rounded-md border bg-zinc-950 px-3 py-2";
@@ -7,13 +8,14 @@ const boton = "rounded-md bg-violet-700 px-3 py-2 font-medium text-white disable
 type Respuesta = Awaited<ReturnType<typeof gestionarPerfilSocial>>;
 type Props = { accion: (prev: Respuesta | null, datos: FormData) => Promise<Respuesta> };
 
-export function FormularioSocial({ accion, perfil, pendientes }: Props & {
-  perfil?: { id: string; maxUsd: number }; pendientes?: { id: string; etiqueta: string }[];
+export function FormularioSocial({ accion, perfil, pendientes, edicion, plataforma }: Props & {
+  perfil?: { id: string; maxUsd: number }; plataforma?: PlataformaPublica;
+  edicion?: { id?: string; url: string; instagram?: boolean }; pendientes?: { id: string; etiqueta: string }[];
 }) {
   const [resultado, ejecutar, pendiente] = useActionState(accion, null);
   return <form action={ejecutar} className="space-y-2">
     <fieldset disabled={pendiente} className="flex flex-wrap items-end gap-3">
-      <input type="hidden" name="accion" value={perfil ? "capturar" : pendientes ? "asignar" : "agregar"} />
+      <input type="hidden" name="accion" value={perfil ? "capturar" : pendientes ? "asignar" : edicion?.instagram ? "editarInstagram" : edicion ? "editar" : "agregar"} />
       {perfil ? <>
         <input type="hidden" name="perfil" value={perfil.id} />
         <label className="grid gap-1">Cantidad
@@ -30,15 +32,12 @@ export function FormularioSocial({ accion, perfil, pendientes }: Props & {
         </label>
         <button className={boton}>Vincular perfil existente</button>
       </> : <>
-        <label className="grid gap-1">Plataforma
-          <select name="plataforma" className={control}><option value="facebook">Facebook</option><option value="tiktok">TikTok</option>
-            <option value="linkedin">LinkedIn</option><option value="x">X</option></select>
-        </label>
+        {plataforma && <input type="hidden" name="plataforma" value={plataforma} />}
+        {edicion?.id && <input type="hidden" name="perfil" value={edicion.id} />}
         <label className="grid min-w-28 flex-1 gap-1">URL del perfil
-          <input type="url" name="url" maxLength={500} className={control} required />
+          <input type="url" name="url" maxLength={500} className={control} defaultValue={edicion?.url} required />
         </label>
-
-        <button className={boton}>{pendiente ? "Guardando…" : "Vincular perfil"}</button>
+        <button className={boton}>{pendiente ? "Guardando…" : edicion ? "Guardar perfil" : "Vincular perfil"}</button>
       </>}
     </fieldset>
     {resultado && <p role={resultado.ok ? "status" : "alert"}>{resultado.mensaje}

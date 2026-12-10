@@ -1,9 +1,10 @@
 
 import "server-only";
 
+
 import { cookies } from "next/headers";
 import { connection } from "next/server";
-import { eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 
 import { db } from "@/db";
@@ -46,7 +47,7 @@ export async function getCuentaActiva() {
   const [cuenta] = await db
     .select({ id: cuentas.id, username: cuentas.username })
     .from(cuentas)
-    .where(eq(cuentas.id, validation.data))
+    .where(and(eq(cuentas.id, validation.data), isNull(cuentas.archivadaEn)))
     .limit(1);
 
   // 5. Devolver la cuenta o null si no existe

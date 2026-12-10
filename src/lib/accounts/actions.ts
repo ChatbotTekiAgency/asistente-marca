@@ -2,7 +2,7 @@
 "use server";
 
 import { cookies } from "next/headers";
-import { eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
@@ -56,7 +56,7 @@ export async function seleccionarCuenta(cuentaId: string) {
   const [cuenta] = await db
     .select({ id: cuentas.id })
     .from(cuentas)
-    .where(eq(cuentas.id, validation.data))
+    .where(and(eq(cuentas.id, validation.data), isNull(cuentas.archivadaEn)))
     .limit(1);
 
   if (!cuenta) {
@@ -65,4 +65,20 @@ export async function seleccionarCuenta(cuentaId: string) {
 
   // 4. Guardar UUID en cookie
   await guardarCuentaActiva(cuenta.id);
+}
+
+export async function eliminarCuentaActiva(cuentaId: string) {
+  if (!await verifySession()) return false;
+  const validacion = z.uuid().safeParse(cuentaId);
+  const sitio = await cookies();
+  if (!validacion.success || sitio.get("cuenta_activa")?.value !== validacion.data) return false;
+  const [retirada] = await db.update(cuentas).set({ archivadaEn: new Date() })
+    .where(and(eq(cuentas.id, validacion.data), isNull(cuentas.archivadaEn))).returning({ id: cuentas.id });
+  if (!retirada) return false;
+  const [siguiente] = await db.select({ id: cuentas.id }).from(cuentas)
+    .where(isNull(cuentas.archivadaEn)).orderBy(cuentas.username).limit(1);
+  if (siguiente) await guardarCuentaActiva(siguiente.id);
+  else sitio.delete("cuenta_activa");
+  revalidatePath("/dashboard", "layout");
+  return true;
 }

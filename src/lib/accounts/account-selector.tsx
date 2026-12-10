@@ -3,7 +3,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { seleccionarCuenta } from "@/lib/accounts/actions";
+import { eliminarCuentaActiva, seleccionarCuenta } from "@/lib/accounts/actions";
 
 interface Cuenta {
   id: string;
@@ -23,6 +23,8 @@ export default function AccountSelector({
 
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const [confirmando, confirmar] = useState(false);
+  const activa = cuentas.find((cuenta) => cuenta.id === cuentaActivaId);
 
   function handleChange(cuentaId: string) {
     if (!cuentaId || cuentaId === cuentaActivaId) {
@@ -30,6 +32,7 @@ export default function AccountSelector({
     }
 
     setError(null);
+    confirmar(false);
 
     startTransition(async () => {
       try {
@@ -37,6 +40,20 @@ export default function AccountSelector({
         router.refresh();
       } catch {
         setError("No se pudo cambiar la cuenta.");
+      }
+    });
+  }
+
+  function retirarCuenta() {
+    if (!activa || !confirmando || isPending) return;
+    setError(null);
+    startTransition(async () => {
+      try {
+        if (!await eliminarCuentaActiva(activa.id)) throw new Error();
+        confirmar(false);
+        router.refresh();
+      } catch {
+        setError("No se pudo eliminar la cuenta del selector.");
       }
     });
   }
@@ -84,6 +101,23 @@ export default function AccountSelector({
           </option>
         ))}
       </select>
+
+      {activa && (confirmando ? (
+        <div className="space-y-2 rounded-lg border border-white/10 p-2 text-xs">
+          <p>¿Quitar @{activa.username} del selector? Su historial se conserva.</p>
+          <div className="flex flex-wrap gap-3">
+            <button type="button" disabled={isPending} onClick={retirarCuenta} className="font-medium text-red-300">
+              Confirmar eliminación
+            </button>
+            <button type="button" disabled={isPending} onClick={() => confirmar(false)} className="text-zinc-300">Cancelar</button>
+          </div>
+        </div>
+      ) : (
+        <button type="button" disabled={isPending} onClick={() => confirmar(true)}
+          className="self-start text-xs text-zinc-400 underline hover:text-red-300">
+          Eliminar cuenta activa
+        </button>
+      ))}
 
       {isPending && (
         <span role="status" className="text-xs text-zinc-400">

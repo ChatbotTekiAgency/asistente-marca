@@ -64,6 +64,12 @@ function urlPagina(filtros: FiltrosAnalitica, pagina: number) {
 
 export function PanelAnalitica({ informe, filtros }: { informe: InformeInstagram; filtros: FiltrosAnalitica }) {
   const { resumen, formatos: porFormato, meses, ranking, publicaciones, pagina } = informe;
+  const disponibles = {
+    likes: publicaciones.some((post) => post.likes !== null),
+    reproducciones: publicaciones.some((post) => post.reproducciones !== null),
+    engagement: publicaciones.some((post) => calcularEngagement(post.likes, post.seguidores) !== null),
+    alcance: publicaciones.some((post) => post.alcance !== null),
+  };
   const hayFiltros = filtros.formato || filtros.desde || filtros.hasta;
   if (!resumen.publicaciones) return (
     <Bloque titulo={hayFiltros ? "Sin resultados para estos filtros" : "Aún no hay publicaciones"}>
@@ -147,17 +153,24 @@ export function PanelAnalitica({ informe, filtros }: { informe: InformeInstagram
         ) : <p className="text-sm text-zinc-400">La selección no contiene publicaciones con Me gusta registrados.</p>}
       </Bloque>
       <Bloque titulo="Publicaciones">
+        {publicaciones.length > 0 && !disponibles.alcance &&
+          <p className="text-sm text-zinc-400">Alcance no disponible para estas publicaciones.</p>}
         <Tabla nombre="Publicaciones filtradas"
-          columnas={["Publicación", "Formato", "Fecha", "Me gusta", "Reproducciones", "Engagement", "Alcance"]}>
+          columnas={["Publicación", "Formato", "Fecha",
+            ...(disponibles.likes ? ["Me gusta"] : []),
+            ...(disponibles.reproducciones ? ["Reproducciones"] : []),
+            ...(disponibles.engagement ? ["Engagement"] : []),
+            ...(disponibles.alcance ? ["Alcance"] : [])]}>
           {publicaciones.map((post) => (
             <tr key={post.id}>
               <td className="min-w-52 max-w-xs"><Publicacion post={post} /></td>
               <td className="whitespace-nowrap">{formatos[post.tipo].nombre}</td>
               <td className="whitespace-nowrap">{fechaPublicacion(post.publicadaEn)}</td>
-              <td className="whitespace-nowrap">{numero(post.likes)}</td>
-              <td className="whitespace-nowrap">{numero(post.reproducciones)}</td>
-              <td className="whitespace-nowrap">{engagement(post)}</td>
-              <td className="whitespace-nowrap">{post.alcance === null ? "No disponible" : numero(post.alcance)}</td>
+              {disponibles.likes && <td className="whitespace-nowrap">{numero(post.likes)}</td>}
+              {disponibles.reproducciones && <td className="whitespace-nowrap">{numero(post.reproducciones)}</td>}
+              {disponibles.engagement &&
+                <td className="whitespace-nowrap">{engagement(post)}</td>}
+              {disponibles.alcance && <td className="whitespace-nowrap">{numero(post.alcance)}</td>}
             </tr>
           ))}
         </Tabla>

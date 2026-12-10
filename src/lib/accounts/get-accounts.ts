@@ -1,5 +1,7 @@
 import "server-only";
 
+import { isNull } from "drizzle-orm";
+
 import { db } from "@/db";
 import { cuentas } from "@/db/schema";
 import { verifySession } from "@/lib/auth/session";
@@ -14,5 +16,5 @@ export async function getCuentas() {
       id: cuentas.id,
       username: cuentas.username,
     })
-    .from(cuentas);
+    .from(cuentas).where(isNull(cuentas.archivadaEn));
 }

@@ -8,7 +8,7 @@ export async function crearBaseDePruebas() {
   await client.exec(`
     CREATE TABLE cuentas (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), ig_user_id text UNIQUE NOT NULL, username text NOT NULL,
-      access_token_cifrado text, token_expira_en timestamptz, apify_reservada_hasta timestamptz, perfil_marca jsonb,
+      access_token_cifrado text, token_expira_en timestamptz, apify_reservada_hasta timestamptz, archivada_en timestamptz, perfil_marca jsonb,
       creada_en timestamptz NOT NULL DEFAULT now(), actualizada_en timestamptz NOT NULL DEFAULT now()
     );
     CREATE TYPE rol_mensaje AS ENUM ('user', 'assistant', 'system');

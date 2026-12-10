@@ -88,19 +88,12 @@ async function Contenido({ searchParams }: { searchParams: Busqueda }) {
 }
 
 async function SeccionesAnalitica({ searchParams }: { searchParams: Busqueda }) {
-  const { red } = await searchParams;
   return <>
-    <nav className="flex flex-wrap gap-3 text-sm text-violet-200" aria-label="Red de analítica">
-      <Link href={ruta} aria-current={!red ? "page" : undefined}>Todas las redes</Link>
-      <Link href={`${ruta}?red=instagram`} aria-current={red === "instagram" ? "page" : undefined}>Instagram</Link>
-    </nav>
-    {red !== "instagram" && <PanelSocial busqueda={searchParams} />}
-    {(!red || red === "instagram") && <>
-      <h2 className="text-xl font-semibold">Instagram</h2>
-      <NuevaCuenta />
+    <NuevaCuenta />
+    <PanelSocial busqueda={searchParams} instagram={<>
       <CapturaActiva />
       <Contenido searchParams={searchParams} />
-    </>}
+    </>} />
   </>;
 }
 
