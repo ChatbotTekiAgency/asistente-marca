@@ -462,7 +462,7 @@ Los archivos principales modificados fueron las rutas de Analítica, Inspiració
 - [x] Lint, TypeScript y 33 pruebas locales aprobados para el cambio de Instagram.
 - [x] Captura y visualización verificadas en producción. Una captura de @tekiagencia actualizó una publicación y mostró 15,84 % de engagement; alcance «No disponible».
 - [x] Adaptadores, modelo multicanal, módulos de la aplicación y migración aditiva. Comparación básica por plataforma en Inspiración, sin mezclar unidades entre redes.
-- [ ] Validación multicanal con MundoYamaha.
+- [x] Capturas reales de Facebook y TikTok de MundoYamaha. Verificación de Analítica en móvil, consulta de Facebook en Chat y auditoría de costos.
 
 ### Actores identificados
 
@@ -488,3 +488,22 @@ Cada corrida requiere una acción manual. El tope de Facebook e Instagram es USD
 
 - [x] Migración 0018 aplicada en Neon Dev. Historial 19/19, cinco perfiles de Instagram vinculados y huellas históricas preservadas.
 - [x] Suite local de 36 pruebas aprobada, incluidas validación de perfiles y normalización multicanal.
+
+### Evidencia de producción
+
+La [versión pública](https://asistente-marca.vercel.app) quedó en el [despliegue D12mKmrk4GesTG3ZjzuTBDzRANtj](https://vercel.com/teki-agency1/asistente-marca/D12mKmrk4GesTG3ZjzuTBDzRANtj). El build y [GitHub Actions](https://github.com/ChatbotTekiAgency/asistente-marca/actions/runs/48666087879) pasaron. Neon Dev y Production tienen 19/19 migraciones. La auditoría de producción confirmó diez publicaciones y diez capturas multicanal. El health check respondió HTTP 200 y una ruta privada sin sesión redirigió a /acceso.
+
+| Perfil vinculado a MundoYamaha | Publicaciones | Tope aplicado | Costo final reportado por Apify |
+| --- | ---: | ---: | ---: |
+| Facebook · @yamahamundoyamaha | 5 | USD 0,25 | [USD 0,02600](https://console.apify.com/view/runs/UDbEuXcg1vqcjkdgG) |
+| TikTok · @mundoyamahaofficial | 5 | USD 0,50 | [USD 0,01950](https://console.apify.com/view/runs/9HC2ZPQbe8Lv1SgCJ) |
+| Total | 10 | | USD 0,04550 |
+
+El costo de Facebook fue cero en el resultado inmediato y la lectura posterior del historial devolvió USD 0,02600. Los primeros intentos de TikTok con USD 0,25 fueron rechazados antes de iniciar una corrida. La primera captura con USD 0,50 obtuvo cinco resultados. Analítica mostró los diez enlaces multimedia de origen y engagement medible en TikTok. En Facebook no llegaron seguidores ni alcance. La captura de Instagram de @tekiagencia mostró 15,84 % de engagement y alcance «No disponible».
+
+Chat consultó Facebook y recuperó la publicación más reciente de MundoYamaha con cinco reacciones y cero compartidos. En el sitio público también se verificaron el formulario de Inspiración y los perfiles en Marca. La prueba de integridad con rollback en Neon Dev confirmó que repetir los identificadores de publicación y corrida no duplica filas y no ejecuta Apify.
+
+- [x] Migración 0018 de producción, despliegue, health check y captura de Instagram verificados.
+- [x] Costos finales de la prueba registrados en este informe. Los medios se conservaron mediante enlaces a las fuentes.
+- [ ] LinkedIn y X están implementados para perfiles públicos compatibles, desactivados por defecto y pendientes de pruebas reales autorizadas. Las gráficas agregadas existentes y la evidencia citable de Ideas permanecen en el módulo de Instagram.
+- [ ] Sentry aceptó mapas del despliegue. La API de Issues devolvió HTTP 403; se requiere un usuario con acceso de lectura al proyecto para revisar incidencias.
