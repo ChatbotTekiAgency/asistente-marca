@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { usoTendencias } from "../tendencias/contrato.ts";
+import { usoIdeas } from "./fuentes.ts";
 import type { ReferenciaIdea } from "./contrato.ts";
 import type { ContextoIdeas } from "./contexto-contrato.ts";
 import { ErrorGeneradorIdeas, type MotorIdeas, type UsoIdeas } from "./proveedor-ideas.ts";
@@ -16,31 +16,24 @@ function catalogo(contexto: ContextoIdeas) {
     return codigo;
   }
   const marca = contexto.marca.map(({ id, tipo, campo, dato }) => ({ codigo: registrar({ id, tipo, campo }), campo, dato }));
-  const propias = contexto.propias.map(({ id, tipo, semantica, url, ...datos }) => ({
+  const propias = contexto.propias.map(({ id, tipo, url, ...datos }) => ({
     codigo: registrar({ id, tipo }), ...datos,
     permiteEnlace: url !== null,
-    ...(semantica && { semantica: {
-      codigo: registrar({ id: semantica.id, tipo: semantica.tipo }),
-      tema: semantica.tema, intencion: semantica.intencion, gancho: semantica.gancho,
-    } }),
   }));
   const competidoras = contexto.competidoras.map(({ id, tipo, url, ...datos }) => ({
     codigo: registrar({ id, tipo }), ...datos, permiteEnlace: url !== null,
   }));
-  const tendencias = contexto.tendencias.map(({ id, tipo, fuentes, ...datos }) => ({
-    codigo: registrar({ id, tipo }), ...datos, fuentes: fuentes.map(({ titulo, sitio, publicadaEl }) => ({ titulo, sitio, publicadaEl })),
-  }));
   return {
     referencias, datos: {
-      intervalo: contexto.intervalo, marca, propias, competidoras, tendencias, rendimientoPropio: contexto.rendimientoPropio,
-      competencia: contexto.competencia.map(({ fuente, formatos, publicacionesPorMes, publicaciones, conInteracciones }) =>
-        ({ fuente, formatos, publicacionesPorMes, publicaciones, conInteracciones })),
+      intervalo: contexto.intervalo, marca, propias, competidoras, rendimientoPropio: contexto.rendimientoPropio,
+      competencia: contexto.competencia.map(({ fuente, clasificacion, formatos, publicacionesPorMes, publicaciones, conInteracciones }) =>
+        ({ fuente, clasificacion, formatos, publicacionesPorMes, publicaciones, conInteracciones })),
       formatosPropios: contexto.formatosPropios, limitaciones: contexto.limitaciones,
     },
   };
 }
 
-const usoValido = usoTendencias.omit({ busquedasWeb: true }).optional();
+const usoValido = usoIdeas.optional();
 const normalizarIdea = (s: string) => s.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 function similares(ideas: SalidaIdeas["ideas"]) {
   const titulos = ideas.map((idea) => normalizarIdea(idea.titulo));
@@ -83,7 +76,6 @@ export function crearGeneradorIdeas(
           muestra: contexto.competencia.find(({ fuente }) => fuente === fila.fuente)?.conInteracciones,
           limitaciones: fila.limitaciones,
         }] as const),
-        ...contexto.tendencias.map((fila) => [claveReferenciaIdea(fila), { limitaciones: fila.limitaciones }] as const),
       ]);
       const { referencias, datos } = catalogo(contexto);
       const entradaModelo = JSON.stringify({ ...datos, ...(preferenciasEditoriales && { preferenciasEditoriales }) });

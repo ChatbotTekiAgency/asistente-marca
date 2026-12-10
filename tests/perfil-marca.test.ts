@@ -166,9 +166,9 @@ test("prepara contexto acotado sin datos de cuenta y conserva las instrucciones 
       nombre: textoLargo, descripcion: textoLargo, objetivo: textoLargo, temas: Array(6).fill(textoLargo),
     })),
   });
-  assert.ok(maximo.length < 6000);
+  assert.ok(Buffer.byteLength(maximo, "utf8") <= 12 * 1024);
   const datos = JSON.parse(maximo.split("\n").at(-1)!);
-  assert.equal(datos.pilares.length, 3);
+  assert.equal(datos.pilares.length, 8);
   assert.equal(datos.pilares[0].temas.length, 2);
   assert.equal(datos.nombre.length, 95);
   assert.ok(!("cuentaId" in datos));

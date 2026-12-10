@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { leerConfiguracionIa } from "@/lib/configuracion-ia/servidor";
 import { db } from "@/db";
 import { getCuentaActiva } from "@/lib/accounts/active-account";
 import { crearRepositorioIdeas } from "@/lib/ideas/repositorio";
@@ -31,8 +32,9 @@ export async function gestionarIdeas(cuentaEsperada: string, entrada: unknown): 
   try {
     const cuenta = await getCuentaActiva();
     if (!cuenta || cuenta.id !== cuentaEsperada) return { ok: false, mensaje: "Verifica tu sesión y la cuenta activa." };
+    const { variables, huella } = await leerConfiguracionIa("ideas");
     const resultado = await operarIdeas(entrada, crearRepositorioIdeas(db, cuenta.id),
-      () => configurarIdeas(process.env).motor.proveedor, (datos) => generarIdeasDeCuentaActiva(datos, cuenta.id));
+      () => configurarIdeas(variables).motor.proveedor, (datos) => generarIdeasDeCuentaActiva(datos, cuenta.id, variables), huella);
     revalidatePath("/dashboard/ideas");
     return resultado;
   } catch {

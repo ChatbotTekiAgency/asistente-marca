@@ -1,7 +1,9 @@
 import { type UIMessage } from "ai";
+import type { GraficaChat } from "./graficas.ts";
 
 export type GenerarRespuesta = (
   contexto: UIMessage[], signal: AbortSignal, emitir: (texto: string) => void,
+  emitirGrafica?: (grafica: GraficaChat) => void,
 ) => Promise<{ inputTokens?: number; outputTokens?: number } | undefined>;
 
 export const responderMock: GenerarRespuesta = async (_contexto, signal, emitir) => {

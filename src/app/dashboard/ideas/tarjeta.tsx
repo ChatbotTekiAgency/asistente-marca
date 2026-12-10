@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { crearRepositorioIdeas } from "@/lib/ideas/repositorio";
-import { fuenteTendencia } from "@/lib/tendencias/contrato";
+import { fuenteHistorica } from "@/lib/ideas/fuentes";
 import { ControlesIdea } from "./formularios";
 import { camposIdea, estadosVisibles } from "./operacion";
 import { EvaluacionForm, type Evaluacion } from "./evaluacion-form";
@@ -16,7 +16,7 @@ const evidenciaVisible = z.object({
     limitaciones: z.array(z.string()) }).optional(),
 });
 const nombres = { publicacion_propia: "Publicación propia", publicacion_competidor: "Publicación competidora",
-  tendencia: "Tendencia", perfil: "Perfil de marca", enriquecimiento: "Enriquecimiento semántico" };
+  tendencia: "Fuente histórica", perfil: "Perfil de marca", enriquecimiento: "Clasificación histórica" };
 
 export function fecha(valor: Date | string) {
   const instante = new Date(valor);
@@ -26,20 +26,20 @@ export function fecha(valor: Date | string) {
 }
 
 function Fuente({ url, titulo }: { url: unknown; titulo: string }) {
-  const segura = fuenteTendencia.shape.url.safeParse(url).data;
+  const segura = fuenteHistorica.shape.url.safeParse(url).data;
   return segura ? <a href={segura} target="_blank" rel="noopener noreferrer" className="break-words underline">{titulo}</a> : null;
 }
 
 function Evidencia({ evidencia }: { evidencia: Fila["evidencias"][number] }) {
   const datos = evidenciaVisible.safeParse(evidencia.datos).data;
   const publicacion = evidencia.tipo === "publicacion_propia" || evidencia.tipo === "publicacion_competidor";
-  const fuentes = z.object({ fuentes: z.array(z.object({ titulo: z.string(), url: fuenteTendencia.shape.url })) })
+  const fuentes = z.object({ fuentes: z.array(z.object({ titulo: z.string(), url: fuenteHistorica.shape.url })) })
     .safeParse(evidencia.datos).data?.fuentes ?? [];
   return <li className="space-y-1 rounded-md border p-3 text-sm">
     <p className="font-medium">{nombres[evidencia.tipo]}{datos?.usuario && ` · @${datos.usuario}`}{datos?.titulo && ` · ${datos.titulo}`}</p>
     <p>{evidencia.relevancia}</p>
     {datos?.caption && <p className="break-words text-muted-foreground">{datos.caption}</p>}
-    {publicacion && <p>Me gusta {datos?.likes ?? "sin dato"} · Comentarios {datos?.comentarios ?? "sin dato"} · Reproducciones {datos?.reproducciones ?? "sin dato"}</p>}
+    {publicacion && <p>Me gusta {datos?.likes ?? "sin dato"} · Reproducciones {datos?.reproducciones ?? "sin dato"}</p>}
     {publicacion && <p>{datos?.contexto?.muestra === undefined ? "Tamaño de muestra no registrado" : `Tamaño de muestra ${datos.contexto.muestra}`}</p>}
     {datos?.contexto?.desdeDias !== undefined && datos.contexto.hastaDias !== undefined && <p>Ventana de observación de {datos.contexto.desdeDias} a {datos.contexto.hastaDias} días</p>}
     {datos?.capturadaEn && <p>Captura del {fecha(datos.capturadaEn)}</p>}
@@ -60,7 +60,7 @@ export function TarjetaIdea({ fila, cuenta, evaluacion, evaluacionesDisponibles 
   return <Card className="min-w-0 break-words">
     <CardHeader>
       <CardTitle>{idea.titulo}</CardTitle>
-      <p className="text-sm text-muted-foreground">{proveedor === "mock" ? "Idea simulada (mock)" : "Generada con Anthropic"} · {estadosVisibles[idea.estado]} · {fecha(idea.generadaEn)}</p>
+      <p className="text-sm text-muted-foreground">{proveedor === "mock" ? "Idea simulada" : "Generada con Anthropic"} · {estadosVisibles[idea.estado]} · {fecha(idea.generadaEn)}</p>
       {costoEstimadoUsd !== null && <p className="text-sm text-muted-foreground">Costo estimado de la generación US$ {costoEstimadoUsd.toFixed(5)}</p>}
     </CardHeader>
     <CardContent className="space-y-4">

@@ -1,15 +1,16 @@
 import "server-only";
 
+import { leerConfiguracionIa } from "@/lib/configuracion-ia/servidor";
 import { db } from "@/db";
 import { conBaseTransaccional } from "@/db/transacciones";
 import { getCuentaActiva } from "@/lib/accounts/active-account";
 import { crearRepositorioIdeas } from "./repositorio";
 import { construirContextoIdeas } from "./contexto";
-import { origenImagenEnriquecimiento } from "@/lib/enriquecimiento/configuracion";
 import { configurarIdeas } from "./proveedor-ideas";
 import { crearGeneradorIdeas } from "./generador";
 import { crearReservasIdeas } from "./reservas";
 import { crearRepositorioEvaluaciones } from "./evaluaciones";
+import type { RedSocial } from "@/lib/marca/validacion";
 import { solicitarIdeas } from "./solicitud";
 
 export async function contextoIdeasDeCuentaActiva(intervalo?: unknown) {
@@ -18,28 +19,31 @@ export async function contextoIdeasDeCuentaActiva(intervalo?: unknown) {
   return contextoIdeasDeCuenta(cuenta.id, intervalo);
 }
 
-function contextoIdeasDeCuenta(cuentaId: string, intervalo?: unknown) {
-  const variables = process.env;
+async function contextoIdeasDeCuenta(cuentaId: string, intervalo?: unknown, configuracion?: Record<string, string | undefined>, red?: RedSocial) {
+  const variables = configuracion ?? (await leerConfiguracionIa("ideas")).variables;
   return construirContextoIdeas(db, cuentaId, intervalo, {
-    origenImagen: origenImagenEnriquecimiento.safeParse(variables.ENRICHMENT_IMAGE_ORIGIN).data,
+    red,
     limites: Object.fromEntries(Object.entries({
       propias: variables.IDEAS_CONTEXT_MAX_OWN, competidoras: variables.IDEAS_CONTEXT_MAX_COMPETITORS,
-      tendencias: variables.IDEAS_CONTEXT_MAX_TRENDS, caption: variables.IDEAS_CONTEXT_MAX_CAPTION,
+      caption: variables.IDEAS_CONTEXT_MAX_CAPTION,
       bytes: variables.IDEAS_CONTEXT_MAX_BYTES,
     }).filter(([, valor]) => valor !== undefined).map(([campo, valor]) => [campo, Number(valor)])),
   });
 }
 
-export async function generarIdeasDeCuentaActiva(entrada: unknown, cuentaEsperada?: string) {
+export async function generarIdeasDeCuentaActiva(entrada: unknown, cuentaEsperada?: string,
+  configuracion?: Record<string, string | undefined>,
+) {
   const cuenta = await getCuentaActiva();
   if (!cuenta || (cuentaEsperada !== undefined && cuenta.id !== cuentaEsperada)) return { estado: "sin_cuenta" as const };
-  const { motor, limiteDiario, maxPorSolicitud } = configurarIdeas(process.env);
+  const variables = configuracion ?? (await leerConfiguracionIa("ideas")).variables;
+  const { motor, limiteDiario, maxPorSolicitud } = configurarIdeas(variables);
   const solicitud = solicitarIdeas.parse(entrada);
   if (solicitud.cantidad > maxPorSolicitud) return { estado: "limite_cantidad" as const, maxPorSolicitud };
   return crearGeneradorIdeas({
     reservar: (...args) => conBaseTransaccional((tx) => crearReservasIdeas(tx, cuenta.id).reservar(...args)),
     finalizar: (...args) => conBaseTransaccional((tx) => crearReservasIdeas(tx, cuenta.id).finalizar(...args)),
-  }, motor, limiteDiario, (intervalo) => contextoIdeasDeCuenta(cuenta.id, intervalo),
+  }, motor, limiteDiario, (intervalo) => contextoIdeasDeCuenta(cuenta.id, intervalo, variables, solicitud.red),
   crearRepositorioEvaluaciones(db, cuenta.id).preferenciasEditoriales)(solicitud);
 }
 

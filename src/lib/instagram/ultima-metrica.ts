@@ -1,15 +1,12 @@
 import { and, desc, eq, sql, type SQL } from "drizzle-orm";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import { metricasPost, posts } from "../../db/schema.ts";
-import type { SQLWrapper } from "drizzle-orm";
-
-export function interaccionesConocidas(likes: SQLWrapper, comentarios: SQLWrapper) {
-  return sql`${likes}::numeric + ${comentarios}`;
-}
 
 export function publicacionesConUltimaMetrica<T extends PgQueryResultHKT>(db: PgDatabase<T>, cuentaId: string, periodo?: SQL) {
   const metrica = db.select({
     likes: metricasPost.likes,
+    seguidores: metricasPost.seguidores,
+    alcance: metricasPost.alcance,
     comentarios: metricasPost.comentarios,
     reproducciones: metricasPost.reproducciones,
     capturadaEn: metricasPost.capturadaEn,
@@ -23,9 +20,10 @@ export function publicacionesConUltimaMetrica<T extends PgQueryResultHKT>(db: Pg
     url: posts.url,
     caption: posts.caption,
     hashtags: posts.hashtags,
-    imagenPersistida: posts.imagenPersistida,
     publicadaEn: posts.publicadaEn,
     likes: metrica.likes,
+    seguidores: metrica.seguidores,
+    alcance: metrica.alcance,
     comentarios: metrica.comentarios,
     reproducciones: metrica.reproducciones,
     capturadaEn: metrica.capturadaEn,

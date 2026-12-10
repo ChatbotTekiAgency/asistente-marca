@@ -5,29 +5,20 @@ import { publicacionesConUltimaMetrica } from "./ultima-metrica.ts";
 
 const limiteSchema = z.number().int().min(1).max(30);
 
-export function crearConsultasInstagram<T extends PgQueryResultHKT>(db: PgDatabase<T>, cuentaId: string, soloInteraccionesCompletas = false) {
+export function crearConsultasInstagram<T extends PgQueryResultHKT>(db: PgDatabase<T>, cuentaId: string) {
   const publicaciones = publicacionesConUltimaMetrica(db, cuentaId).as("publicaciones_cuenta");
   const camposPublicos = {
     id: publicaciones.id, shortcode: publicaciones.shortcode, tipo: publicaciones.tipo, url: publicaciones.url,
     publicadaEn: publicaciones.publicadaEn, likes: publicaciones.likes,
-    comentarios: publicaciones.comentarios, reproducciones: publicaciones.reproducciones, capturadaEn: publicaciones.capturadaEn,
+    reproducciones: publicaciones.reproducciones, capturadaEn: publicaciones.capturadaEn,
   };
 
-  const interaccionesParciales = sql`
-    CASE WHEN ${publicaciones.likes} IS NOT NULL OR ${publicaciones.comentarios} IS NOT NULL
-      THEN COALESCE(${publicaciones.likes}, 0)::numeric + COALESCE(${publicaciones.comentarios}, 0)
-    END
-  `;
-  const sumaCompleta = sql`${publicaciones.likes}::numeric + ${publicaciones.comentarios}`;
-  const interaccionesRegistradas = (soloInteraccionesCompletas ? sumaCompleta : interaccionesParciales)
-    .mapWith(String).as("interacciones_registradas");
+  const interaccionesRegistradas = sql`${publicaciones.likes}::numeric`.mapWith(String).as("interacciones_registradas");
   const resumen = {
     publicaciones: sql<number>`count(*)`.mapWith(Number),
     publicacionesConLikes: sql<number>`count(${publicaciones.likes})`.mapWith(Number),
-    publicacionesConComentarios: sql<number>`count(${publicaciones.comentarios})`.mapWith(Number),
     publicacionesConReproducciones: sql<number>`count(${publicaciones.reproducciones})`.mapWith(Number),
     likes: sql<string | null>`sum(${publicaciones.likes})`.mapWith(String),
-    comentarios: sql<string | null>`sum(${publicaciones.comentarios})`.mapWith(String),
     reproducciones: sql<string | null>`sum(${publicaciones.reproducciones})`.mapWith(String),
   };
 

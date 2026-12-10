@@ -16,7 +16,7 @@ test("mapea el tipo, fecha y campos permitidos e ignora hijos y comentarios", ()
     ...base, type: "Sidecar", caption: "Un carrusel", hashtags: ["ejemplo"],
     displayUrl: "https://images.example.test/foto.jpg",
     childPosts: [base], firstComment: "privado", latestComments: [{ ownerUsername: "otra" }],
-    likesCount: 0, commentsCount: 5,
+    likesCount: 0, commentsCount: 5, ownerFollowersCount: 500, reach: 27,
   }], "MARCA_PRUEBA");
   assert.deepEqual(rechazados, []);
   assert.deepEqual(publicaciones, [{
@@ -26,7 +26,7 @@ test("mapea el tipo, fecha y campos permitidos e ignora hijos y comentarios", ()
       publicadaEn: new Date("2026-02-17T17:00:00.000Z"),
       imagenOrigenUrl: "https://images.example.test/foto.jpg",
     },
-    metricas: { likes: 0, comentarios: 5, reproducciones: null },
+    metricas: { likes: 0, comentarios: null, reproducciones: null, seguidores: 500, alcance: 27 },
   }]);
 });
 
@@ -41,7 +41,7 @@ test("normaliza métricas inválidas y ausentes sin perder la publicación", () 
     assert.equal(publicaciones[0].post.caption, null);
     assert.equal(publicaciones[0].post.imagenOrigenUrl, null);
     assert.deepEqual(publicaciones[0].post.hashtags, []);
-    assert.deepEqual(publicaciones[0].metricas, { likes: null, comentarios: null, reproducciones: 0 });
+    assert.deepEqual(publicaciones[0].metricas, { likes: null, comentarios: null, reproducciones: 0, seguidores: null, alcance: null });
   }
 });
 

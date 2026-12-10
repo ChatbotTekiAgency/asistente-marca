@@ -1,4 +1,4 @@
-import { camposMarca, type CampoMarca } from "./validacion.ts";
+import { camposMarca, camposEstrategicos, limitesPilar, type CampoMarca, type PilarMarca, type RedSocial } from "./validacion.ts";
 import { camposVisuales, hexColor, funcionesColor, usosTipografia, type IdentidadVisual } from "./identidad-visual.ts";
 
 type ContextoVisual = Partial<Pick<IdentidadVisual, "logotipo" | "estilo" | "lineamientos">> & {
@@ -7,7 +7,7 @@ type ContextoVisual = Partial<Pick<IdentidadVisual, "logotipo" | "estilo" | "lin
 };
 
 export type ContextoMarca = Partial<Record<CampoMarca, string>> & {
-  pilares?: { nombre: string; descripcion?: string; objetivo?: string; temas?: string[] }[];
+  pilares?: (Pick<PilarMarca, "nombre"> & Partial<PilarMarca>)[];
   identidadVisual?: ContextoVisual;
 };
 
@@ -55,20 +55,26 @@ function construirContextoVisual(datos: ContextoVisual) {
   return Object.keys(visual).length ? visual : null;
 }
 
-export function construirContextoMarca(datos: ContextoMarca): ContextoMarca | null {
+export function construirContextoMarca(datos: ContextoMarca, red?: RedSocial): ContextoMarca | null {
   const contexto: ContextoMarca = {};
   for (const campo of camposMarca) {
     const valor = compacto(datos[campo], 95);
     if (valor) contexto[campo] = valor;
   }
-  const pilares = (datos.pilares ?? []).slice(0, 3).flatMap((pilar) => {
+  const generales = (datos.pilares ?? []).filter((pilar) => !pilar.redes?.length);
+  const seleccion = red ? [...(datos.pilares ?? []).filter((pilar) => pilar.redes?.includes(red)), ...generales] : datos.pilares ?? [];
+  const pilares = seleccion.slice(0, limitesPilar.cantidad).flatMap((pilar) => {
     const nombre = compacto(pilar.nombre, 55);
     if (!nombre) return [];
     const descripcion = compacto(pilar.descripcion, 80);
     const objetivo = compacto(pilar.objetivo, 80);
     const temas = (pilar.temas ?? []).slice(0, 2).map((tema) => compacto(tema, 50)).filter(Boolean);
+    const estrategia = Object.fromEntries(Object.keys(camposEstrategicos).flatMap((campo) => {
+      const valor = compacto(pilar[campo as keyof typeof camposEstrategicos], 120);
+      return valor ? [[campo, valor]] : [];
+    }));
     return [{
-      nombre, ...(descripcion ? { descripcion } : {}), ...(objetivo ? { objetivo } : {}),
+      ...estrategia, ...(pilar.redes?.length ? { redes: pilar.redes } : {}), nombre, ...(descripcion ? { descripcion } : {}), ...(objetivo ? { objetivo } : {}),
       ...(temas.length ? { temas } : {}),
     }];
   });

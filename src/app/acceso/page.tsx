@@ -29,7 +29,7 @@ export default function AccesoPage() {
 
       if (response.ok) {
         setPassword("");
-        router.replace("/dashboard");
+        router.replace("/dashboard/chat");
         router.refresh();
         return;
       }
@@ -48,14 +48,14 @@ export default function AccesoPage() {
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-zinc-950 px-4 text-white">
-      <section className="w-full max-w-md rounded-2xl border border-white/10 bg-zinc-900 p-8 shadow-2xl">
+      <section className="w-full max-w-md rounded-2xl border border-white/10 bg-zinc-900 p-6 shadow-2xl sm:p-8">
         <header className="mb-8">
           <p className="mb-3 text-sm font-semibold tracking-[0.2em] text-violet-400">
             TekiAgency
           </p>
 
           <h1 className="text-2xl font-semibold">
-            Bienvenido de nuevo
+            Asistente de marca
           </h1>
 
           <p className="mt-2 text-sm text-zinc-400">
@@ -81,7 +81,6 @@ export default function AccesoPage() {
               value={password}
               onChange={(event) => setPassword(event.target.value)}
               disabled={loading}
-              placeholder="Escribe tu clave"
               className="h-11 w-full rounded-lg border border-white/10 bg-zinc-950 px-4 text-sm text-white outline-none transition placeholder:text-zinc-600 focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20 disabled:opacity-50"
             />
           </div>
@@ -104,10 +103,6 @@ export default function AccesoPage() {
             {loading ? "Verificando..." : "Entrar"}
           </button>
         </form>
-
-        <p className="mt-8 text-center text-xs text-zinc-600">
-          Acceso privado . TekiAgency
-        </p>
       </section>
     </main>
   );

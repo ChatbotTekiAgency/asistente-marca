@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import Form from "next/form";
 import { z } from "zod";
+import { leerConfiguracionIa } from "@/lib/configuracion-ia/servidor";
 import { db } from "@/db";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -46,10 +47,12 @@ async function cargar(searchParams: Busqueda) {
   }
 }
 
-function proveedor() {
+async function proveedor() {
   try {
-    const config = configurarIdeas(process.env);
-    return { modo: config.motor.proveedor, presupuesto: config.estimacionMaximaUsd, maxPorSolicitud: config.maxPorSolicitud };
+    const { variables, huella } = await leerConfiguracionIa("ideas");
+    const config = configurarIdeas(variables);
+    return { modo: config.motor.proveedor, presupuesto: config.estimacionMaximaUsd,
+      maxPorSolicitud: config.maxPorSolicitud, huellaConfiguracion: huella };
   } catch {
     return null;
   }
@@ -64,7 +67,7 @@ async function ContenidoIdeas({ searchParams }: { searchParams: Busqueda }) {
   if ("error" in datos) return <p role="alert">{datos.error}</p>;
   const { cuenta, filtros, ideas, historial, calificaciones } = datos;
   const evaluaciones = new Map(calificaciones?.[0].map((fila) => [fila.ideaId, fila]));
-  const configuracion = proveedor();
+  const configuracion = await proveedor();
   function enlacePagina(pagina: number) {
     const consulta = new URLSearchParams({ pagina: String(pagina), orden: filtros.orden });
     if (filtros.estado) consulta.set("estado", filtros.estado);
@@ -74,7 +77,6 @@ async function ContenidoIdeas({ searchParams }: { searchParams: Busqueda }) {
   }
 
   return <>
-    <p className="text-sm text-muted-foreground">Cuenta activa · @{cuenta.username}</p>
     <section aria-labelledby="generador" className="space-y-4 rounded-lg border p-4">
       <h2 id="generador" className="text-xl font-semibold">Generador</h2>
       {configuracion ? <Generador key={cuenta.id} cuenta={cuenta.id} {...configuracion} /> :
@@ -107,12 +109,12 @@ async function ContenidoIdeas({ searchParams }: { searchParams: Busqueda }) {
       </nav>}
     </section>
     {calificaciones ? <HistorialEvaluaciones historial={calificaciones[1]} /> :
-      <p role="alert">No se pudo cargar la sección de evaluaciones. Comprueba la migración 0012.</p>}
+      <p role="alert">No se pudieron cargar las evaluaciones. Recarga la página para volver a intentarlo.</p>}
     <section aria-labelledby="historial-ideas" className="space-y-3">
       <h2 id="historial-ideas" className="text-xl font-semibold">Historial de generaciones</h2>
       {historial.length ? <ul className="space-y-2">
         {historial.map((fila) => <li key={fila.id} className="grid gap-1 rounded-lg border p-3 text-sm">
-          <p>{fecha(fila.creadaEn)} · {fila.proveedor === "mock" ? "Mock" : "Anthropic"} · {estadosGeneracion[fila.estado]}</p>
+          <p>{fecha(fila.creadaEn)} · {fila.proveedor === "mock" ? "Simulada" : "Anthropic"} · {estadosGeneracion[fila.estado]}</p>
           <p className="break-words">{fila.solicitud}</p>
           {fila.error && <p>{erroresVisibles[fila.error]}</p>}
           {fila.costoEstimadoUsd !== null && <p>Costo estimado US$ {fila.costoEstimadoUsd.toFixed(5)}</p>}

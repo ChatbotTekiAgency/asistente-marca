@@ -6,18 +6,18 @@ import { usuarioInstagram } from "./usuario";
 export const TIMEOUT_ACTOR_SECS = 120;
 const campos = [
   "id", "shortCode", "type", "caption", "hashtags", "url", "timestamp",
-  "displayUrl", "ownerUsername", "likesCount", "commentsCount", "videoPlayCount",
+  "displayUrl", "ownerFollowersCount", "reach", "ownerUsername", "likesCount", "videoPlayCount",
 ];
 
 export function crearClienteApify(token: string, timeoutSecs: number) {
-  return new ApifyClient({ token, timeoutSecs, maxRetries: 0 });
+  return new ApifyClient({ token, timeoutMaxSecs: timeoutSecs, maxRetries: 0 });
 }
 
 export function iniciarInstagram(cliente: ApifyClient, username: string, limite: number, maxTotalChargeUsd?: number) {
   const usuario = usuarioInstagram.parse(username);
   return cliente.actor("apify/instagram-scraper").start({
-    directUrls: [`https://www.instagram.com/${usuario}/`], resultsType: "posts", resultsLimit: limite,
-  }, { timeout: TIMEOUT_ACTOR_SECS, ...(maxTotalChargeUsd === undefined ? {} : {
+    directUrls: [`https://www.instagram.com/${usuario}/`], resultsType: "posts", addParentData: true, resultsLimit: limite,
+  }, { runTimeoutSecs: TIMEOUT_ACTOR_SECS, ...(maxTotalChargeUsd === undefined ? {} : {
     maxTotalChargeUsd, maxItems: limite, restartOnError: false,
   }) });
 }

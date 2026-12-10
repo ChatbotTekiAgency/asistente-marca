@@ -3,13 +3,10 @@ import { test } from "node:test";
 import { PGlite } from "@electric-sql/pglite";
 import { drizzle } from "drizzle-orm/pglite";
 import { readMigrationFiles } from "drizzle-orm/migrator";
-import { cuentas, posts, perfilesMarca, competidores, postsCompetidor, enriquecimientos, evidenciasIdeas, evaluacionesIdeas } from "../src/db/schema.ts";
+import { cuentas, posts, perfilesMarca, competidores, postsCompetidor, evidenciasIdeas, evaluacionesIdeas } from "../src/db/schema.ts";
 import { crearRepositorioEvaluaciones } from "../src/lib/ideas/evaluaciones.ts";
 import type { DatosEvaluacion } from "../src/lib/ideas/evaluacion-contrato.ts";
 import { crearRepositorioIdeas, ErrorEvidenciaIdea } from "../src/lib/ideas/repositorio.ts";
-import { crearRepositorioTendencias } from "../src/lib/tendencias/repositorio.ts";
-import { crearServicioTendencias } from "../src/lib/tendencias/servicio.ts";
-import { motorTendenciasMock } from "../src/lib/tendencias/mock.ts";
 import { operarIdeas } from "../src/app/dashboard/ideas/operacion.ts";
 
 test("la operación real exige confirmación y rechaza parámetros inválidos antes de generar", async () => {
@@ -43,33 +40,18 @@ test("migra sin alterar datos, guarda ideas y evidencia por cuenta y protege rei
     publicadaEn: fecha, tipo: "imagen" as const, caption: "Mucho que contar",
   }))).returning();
   await client.exec(migraciones[10].sql.join("\n"));
-  await client.exec(migraciones[11].sql.join("\n"));
+  for (const m of migraciones.slice(11)) await client.exec(m.sql.join("\n"));
   assert.deepEqual((await db.select().from(posts)).sort((a, b) => a.instagramId.localeCompare(b.instagramId)), [post, ajeno]);
   const [perfil] = await db.insert(perfilesMarca).values({ cuentaId: marca.id, tono: "Claro" }).returning();
   const [rival] = await db.insert(competidores).values({ cuentaId: marca.id, username: "rival" }).returning();
   const [rivalPost] = await db.insert(postsCompetidor).values({ competidorId: rival.id, instagramId: "rival", shortcode: "Rival",
     tipo: "imagen", hashtags: [], url: "https://www.instagram.com/p/Rival/", publicadaEn: fecha }).returning();
-  const [enriquecimiento] = await db.insert(enriquecimientos).values({
-    postId: post.id, versionEsquema: 1, versionPrompt: 1, proveedor: "anthropic", modelo: "fixture",
-    modalidad: "texto", hashContenido: "a".repeat(64), estado: "completado", intento: crypto.randomUUID(), venceEn: fecha,
-    analizadoEn: fecha, clasificacion: { temaPrincipal: "Marca", temasSecundarios: [], intencion: "educativa", tono: "Claro",
-      gancho: "pregunta", explicacionGancho: null, resumen: "Resumen de prueba", descripcionVisual: null },
-  }).returning();
-  const tendenciaServicio = crearServicioTendencias(crearRepositorioTendencias(db, marca.id), {
-    ...motorTendenciasMock, proveedor: "anthropic", estimacion: { reservaUsd: 0, maximoUsd: 1, maxBusquedas: 1, maxEntrada: 100, maxSalidaPorPaso: 10 },
-  }, async () => null, { cuentaId: marca.id });
-  const previa = await tendenciaServicio.consultar();
-  assert.equal(previa.estado, "requiere_confirmacion");
-  const trend = await tendenciaServicio.investigar({ clave: crypto.randomUUID(), confirmada: true, huella: previa.huella });
-  assert.ok("investigacion" in trend && trend.investigacion?.resultado);
-  const tendencia = trend.investigacion.resultado.tendencias[0];
   const idea = {
     titulo: "Guía de marca", concepto: "Mostrar el proceso", objetivo: "Educar", publico: "Agencias", pilar: "Diseño", formato: "reel",
     gancho: "¿Qué hace memorable una marca?", desarrollo: "Muestra tres pasos", cta: "Guarda la guía", justificacion: "Aporta claridad",
     evidencias: [
       { tipo: "publicacion_propia", id: post.id }, { tipo: "publicacion_competidor", id: rivalPost.id },
-      { tipo: "tendencia", id: tendencia.id }, { tipo: "perfil", id: perfil.id, campo: "tono" },
-      { tipo: "enriquecimiento", id: enriquecimiento.id },
+      { tipo: "perfil", id: perfil.id, campo: "tono" },
     ].map((fila) => ({ ...fila, relevancia: "Ilustra el tema" })),
   };
   const repo = crearRepositorioIdeas(db, marca.id);
@@ -83,7 +65,7 @@ test("migra sin alterar datos, guarda ideas y evidencia por cuenta y protege rei
   assert.equal(creada.estado, "nueva");
   assert.equal((await repo.listar())[0].proveedor, "mock");
   const detalle = await repo.obtener(creada.id);
-  assert.equal(detalle?.evidencias.length, 5);
+  assert.equal(detalle?.evidencias.length, 3);
   assert.equal(detalle?.evidencias[0].url, post.url);
   assert.equal(detalle?.evidencias[0].datos.likes, null);
   assert.equal((await externo.listar()).length, 0);
@@ -96,7 +78,7 @@ test("migra sin alterar datos, guarda ideas y evidencia por cuenta y protege rei
   assert.equal(await repo.cambiarEstado(cambio), null);
   assert.equal((await repo.listar({ estado: "aprobada" })).length, 1);
   const { evidencias: referencias, ...contenido } = idea;
-  assert.equal(referencias.length, 5);
+  assert.equal(referencias.length, 3);
   const edicion = { id: creada.id, revision: aprobada.revision, datos: { ...contenido, titulo: "Guía EDITADA %_" } };
   assert.equal(await externo.editar(edicion), null);
   const ediciones = await Promise.all([repo.editar(edicion), repo.editar(edicion)]);

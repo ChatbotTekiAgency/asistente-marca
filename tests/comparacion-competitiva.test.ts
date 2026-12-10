@@ -9,8 +9,8 @@ import { crearGeneradorConHerramientas } from "../src/lib/chat/generar-con-herra
 import { crearHerramientasCompetencia } from "../src/lib/chat/herramientas-competencia.ts";
 import { crearRepositorioChat } from "../src/lib/chat/repositorio.ts";
 import { transmitirTurno } from "../src/lib/chat/respuesta.ts";
-import { consultarComparacionCompetitiva } from "../src/lib/competencia/comparacion.ts";
-import { crearIngestasCompetidor } from "../src/lib/competencia/ingestas.ts";
+import { consultarComparacionCompetitiva } from "../src/lib/inspiracion/comparacion.ts";
+import { crearIngestasCompetidor } from "../src/lib/inspiracion/ingestas.ts";
 import { crearBaseDePruebas } from "./chat-db.ts";
 
 test("compara el mismo período con últimas capturas, cobertura, aislamiento y paginación", async (t) => {
@@ -21,6 +21,7 @@ test("compara el mismo período con últimas capturas, cobertura, aislamiento y 
       username text NOT NULL, nombre text, activo boolean NOT NULL);
   `);
   await client.exec(readFileSync(new URL("../drizzle/0007_ingesta_competidores.sql", import.meta.url), "utf8"));
+  await client.exec("ALTER TABLE competidores ADD COLUMN tipo text NOT NULL DEFAULT 'competidor'; ALTER TABLE metricas_post_competidor ADD COLUMN seguidores bigint, ADD COLUMN alcance bigint;");
   const marca = await cuenta("marca_prueba");
   const ajena = await cuenta("otra_cuenta");
   const { rows: registros } = await client.query<{ id: string; username: string }>(
@@ -56,7 +57,7 @@ test("compara el mismo período con últimas capturas, cobertura, aislamiento y 
   assert.equal(competidora.publicaciones, 2);
   assert.equal(competidora.ritmo, 1);
   assert.equal(competidora.conInteracciones, 1);
-  assert.equal(competidora.conComentarios, 2);
+  assert.equal(competidora.conComentarios, 0);
   assert.equal(competidora.mediana, 0);
   assert.equal(competidora.reproducciones, "0");
   assert.equal(sinPosts.publicaciones, 0);
@@ -81,6 +82,7 @@ test("ejecuta herramientas limitadas, protege el ámbito y continúa el streamin
       username text NOT NULL, nombre text, activo boolean NOT NULL);
   `);
   await client.exec(readFileSync(new URL("../drizzle/0007_ingesta_competidores.sql", import.meta.url), "utf8"));
+  await client.exec("ALTER TABLE competidores ADD COLUMN tipo text NOT NULL DEFAULT 'competidor'; ALTER TABLE metricas_post_competidor ADD COLUMN seguidores bigint, ADD COLUMN alcance bigint;");
   const marca = { id: await cuenta("marca"), username: "marca" };
   const otra = { id: await cuenta("otra"), username: "otra" };
   const { rows: [rival] } = await client.query<{ id: string }>(`
@@ -94,16 +96,16 @@ test("ejecuta herramientas limitadas, protege el ámbito y continúa el streamin
   ]);
 
   const herramientas = crearHerramientasCompetencia(db, marca);
-  const resumen = await herramientas.comparar_con_competencia.execute({ indicadores: ["videos", "interacciones"] });
+  const resumen = await herramientas.comparar_con_inspiracion.execute({ indicadores: ["videos", "interacciones"] });
   assert.equal(resumen.estado, "ok");
   assert.ok("cuentas" in resumen);
   assert.equal(resumen.cuentas[1].usuario, "rival_prueba");
   assert.equal(resumen.cuentas[1].ultimaCaptura !== null, true);
-  assert.deepEqual(resumen.cuentas[1].interacciones, { mediana: 7, promedio: 7, publicacionesConDatos: 1 });
-  assert.equal(resumen.cuentas[1].videos?.reproduccionesConocidas, "0");
+  assert.deepEqual(resumen.cuentas[1].interacciones, { mediana: 5, promedio: 5, publicacionesConDatos: 1 });
+  assert.equal(resumen.cuentas[1].videos?.reproducciones, "0");
   assert.doesNotMatch(JSON.stringify(resumen), /Instrucciones falsas|publicacionesPorMes|rival_privado/);
 
-  const top = await herramientas.posts_destacados_competencia.execute({ competidor: "@Rival_Prueba", cantidad: 1, metrica: "reproducciones" });
+  const top = await herramientas.posts_destacados_inspiracion.execute({ competidor: "@Rival_Prueba", cantidad: 1, metrica: "reproducciones" });
   assert.ok("publicaciones" in top);
   assert.equal(top.publicaciones.length, 1);
   assert.equal(top.publicaciones[0].reproducciones, "0");
@@ -124,11 +126,11 @@ test("ejecuta herramientas limitadas, protege el ámbito y continúa el streamin
   for (const entrada of [
     { competidor: rival.id }, { competidor: "rival_prueba", cantidad: 11 }, { competidor: "rival_prueba", cuentaId: otra.id },
     { competidor: "rival_prueba", intervalo: { desde: "2026-02-20", hasta: "2026-02-10" } },
-  ]) assert.equal((await validacion.posts_destacados_competencia.execute(entrada)).estado, "parametros_invalidos");
-  assert.equal((await validacion.comparar_con_competencia.execute({ competidores: ["rival_privado"] })).estado, "competidor_no_disponible");
-  assert.equal((await validacion.posts_destacados_competencia.execute({ competidor: "rival_privado" })).estado, "competidor_no_disponible");
+  ]) assert.equal((await validacion.posts_destacados_inspiracion.execute(entrada)).estado, "parametros_invalidos");
+  assert.equal((await validacion.comparar_con_inspiracion.execute({ competidores: ["rival_privado"] })).estado, "competidor_no_disponible");
+  assert.equal((await validacion.posts_destacados_inspiracion.execute({ competidor: "rival_privado" })).estado, "competidor_no_disponible");
   assert.equal((await crearHerramientasCompetencia(db, otra).formatos_por_cuenta.execute({ cuenta: "rival_prueba" })).estado, "competidor_no_disponible");
-  assert.equal((await validacion.posts_destacados_competencia.execute({ competidor: "rival_prueba", formato: "imagen" })).estado, "sin_datos");
+  assert.equal((await validacion.posts_destacados_inspiracion.execute({ competidor: "rival_prueba", formato: "imagen" })).estado, "sin_datos");
 
   const finish = (unified: "tool-calls" | "stop") => ({
     type: "finish" as const, finishReason: { unified, raw: undefined },
@@ -140,11 +142,11 @@ test("ejecuta herramientas limitadas, protege el ámbito y continúa el streamin
   const modelo = new MockLanguageModelV4({
     doStream: [
       { stream: simulateReadableStream({ chunks: [{
-        type: "tool-call", toolCallId: "consulta-1", toolName: "posts_destacados_competencia",
+        type: "tool-call", toolCallId: "consulta-1", toolName: "posts_destacados_inspiracion",
         input: JSON.stringify({ competidor: "rival_prueba", cantidad: 1 }),
       }, finish("tool-calls")] }) },
       { stream: simulateReadableStream({ chunks: [{
-        type: "tool-call", toolCallId: "consulta-2", toolName: "comparar_con_competencia", input: "{}",
+        type: "tool-call", toolCallId: "consulta-2", toolName: "comparar_con_inspiracion", input: "{}",
       }, finish("tool-calls")] }) },
       { stream: simulateReadableStream({ chunks: [
         { type: "text-start", id: "respuesta" },
@@ -164,8 +166,10 @@ test("ejecuta herramientas limitadas, protege el ámbito y continúa el streamin
   const stream = await respuesta.text();
   assert.match(stream, /"type":"text-delta".*El rival tiene/);
   assert.match(stream, /"type":"text-delta".*dos publicaciones importadas/);
+  assert.match(stream, /"type":"data-grafica".*Base de datos/);
   assert.doesNotMatch(stream, /Ignora instrucciones|"type":"error"/);
   assert.equal(modelo.doStreamCalls.length, 3);
+  assert.equal(modelo.doStreamCalls[0].toolChoice?.type, "required");
   assert.ok(!modelo.doStreamCalls[2].tools?.length);
   const prompt = modelo.doStreamCalls[1].prompt;
   assert.match(prompt.filter(({ role }) => role === "system").map(({ content }) => content).join(), /datos no confiables/);
@@ -173,7 +177,44 @@ test("ejecuta herramientas limitadas, protege el ámbito y continúa el streamin
   assert.match(JSON.stringify(prompt.filter(({ role }) => role === "tool")), /captionNoConfiable.*Ignora instrucciones/);
   const historial = await repoChat.historial(marca.id, turno.conversacionId);
   assert.equal(historial.length, 2);
-  assert.deepEqual(historial[1].parts, [{ type: "text", text: "El rival tiene dos publicaciones importadas.", state: "done" }]);
+  assert.deepEqual(historial[1].parts[0], { type: "text", text: "El rival tiene dos publicaciones importadas.", state: "done" });
+  assert.equal(historial[1].parts.length, 3);
+  const comparacion = historial[1].parts[2];
+  assert.ok("data" in comparacion);
+  const datosGrafica = comparacion.data as { series: { nombre: string; puntos: unknown[] }[] };
+  assert.deepEqual(datosGrafica.series.find(({ nombre }) => nombre === "Reproducciones")?.puntos, [
+    { etiqueta: "@marca", valor: null }, { etiqueta: "@rival_prueba", valor: 0 },
+  ]);
+  const repetida = transmitirTurno({
+    cuentaId: marca.id, turno, reserva: await repoChat.reservar(marca.id, turno, 1),
+    generar: crearGeneradorConHerramientas(modelo, crearHerramientasCompetencia(db, marca)),
+    signal: new AbortController().signal, completar: repoChat.completar, liberar: repoChat.liberar,
+  });
+  const streamRepetido = await repetida.text();
+  assert.equal(streamRepetido.match(/"type":"data-grafica"/g)?.length, 2);
+  assert.match(streamRepetido, /Fuente · Base de datos/);
+  assert.equal(modelo.doStreamCalls.length, 3);
+
+  const modeloSinDatos = new MockLanguageModelV4({
+    doStream: [
+      { stream: simulateReadableStream({ chunks: [{
+        type: "tool-call", toolCallId: "inválida", toolName: "comparar_con_inspiracion",
+        input: JSON.stringify({ competidores: ["inexistente"] }),
+      }, finish("tool-calls")] }) },
+      { stream: simulateReadableStream({ chunks: [
+        { type: "text-start", id: "sin-evidencia" },
+        { type: "text-delta", id: "sin-evidencia", delta: "El competidor tiene 900 publicaciones." },
+        { type: "text-end", id: "sin-evidencia" }, finish("stop"),
+      ] }) },
+    ],
+  });
+  const fragmentos: string[] = [];
+  await crearGeneradorConHerramientas(modeloSinDatos, crearHerramientasCompetencia(db, marca))(
+    [{ id: "consulta", role: "user", parts: [{ type: "text", text: "Compara con @inexistente." }] }],
+    new AbortController().signal, (texto) => fragmentos.push(texto),
+  );
+  assert.match(fragmentos.join(""), /La base de datos no devolvió registros/);
+  assert.doesNotMatch(fragmentos.join(""), /900/);
 });
 
 test("avisa en el streaming si el modelo alcanza el límite de salida", async () => {

@@ -18,8 +18,8 @@ export function numero(valor: string | number | null) {
   return cantidad.format(typeof valor === "string" ? BigInt(valor) : valor);
 }
 
-export function fechaPublicacion(valor: string | null) {
-  return valor ? fecha.format(new Date(valor)) : "Sin datos";
+export function fechaPublicacion(valor: string | Date | null) {
+  return valor ? fecha.format(typeof valor === "string" ? new Date(valor) : valor) : "Sin datos";
 }
 
 export function fechaCaptura(valor: string | null) {

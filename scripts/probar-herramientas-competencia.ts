@@ -16,11 +16,11 @@ async function main() {
   if (!cuenta) throw new Error("Cuenta no disponible.");
 
   const tools = crearHerramientasCompetencia(db, cuenta);
-  const comparacion = await tools.comparar_con_competencia.execute({ competidores: rivalSolicitado ? [rivalSolicitado] : undefined });
+  const comparacion = await tools.comparar_con_inspiracion.execute({ competidores: rivalSolicitado ? [rivalSolicitado] : undefined });
   const rival = "cuentas" in comparacion ? comparacion.cuentas.find(({ propia }) => !propia)?.usuario : undefined;
   const formatos = await tools.formatos_por_cuenta.execute({ cuenta: rival ?? "propia" });
   const destacadas = rival
-    ? await tools.posts_destacados_competencia.execute({ competidor: rival, cantidad: 3 })
+    ? await tools.posts_destacados_inspiracion.execute({ competidor: rival, cantidad: 3 })
     : { estado: "sin_competidor" };
   const resumen = "publicaciones" in destacadas
     ? { ...destacadas, publicaciones: destacadas.publicaciones.map(({ captionNoConfiable, ...datos }) => ({

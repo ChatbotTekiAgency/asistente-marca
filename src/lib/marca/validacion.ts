@@ -23,6 +23,13 @@ export const limitesMarca = {
 export const camposMarca = Object.keys(limitesMarca) as (keyof typeof limitesMarca)[];
 export type CampoMarca = typeof camposMarca[number];
 
+export const redesSociales = ["LinkedIn", "Instagram", "Facebook", "TikTok", "X", "WhatsApp"] as const;
+export type RedSocial = typeof redesSociales[number];
+export const camposEstrategicos = {
+  comportamiento: "Comportamiento esperado", audiencia: "Audiencia", comunicacion: "Estilo de comunicación",
+  contenido: "Contenido e interacciones", intencion: "Intención comercial", restricciones: "Lineamientos y restricciones",
+} as const;
+
 export const limitesPilar = { cantidad: 8, nombre: 100, descripcion: 600, objetivo: 600, temas: 6, tema: 160 };
 
 function texto(maximo: number) {
@@ -35,6 +42,10 @@ const camposSchema = Object.fromEntries(camposMarca.map((campo) => [
 ])) as Record<CampoMarca, z.ZodDefault<z.ZodString>>;
 
 export const pilarSchema = z.strictObject({
+  redes: z.array(z.enum(redesSociales)).max(redesSociales.length)
+    .refine((redes) => new Set(redes).size === redes.length, "Selecciona cada canal una sola vez.").optional(),
+  comportamiento: texto(600).optional(), audiencia: texto(600).optional(), comunicacion: texto(600).optional(),
+  contenido: texto(600).optional(), intencion: texto(600).optional(), restricciones: texto(600).optional(),
   nombre: texto(limitesPilar.nombre).min(1, "Escribe un nombre para el pilar."),
   descripcion: texto(limitesPilar.descripcion).default(""),
   objetivo: texto(limitesPilar.objetivo).default(""),

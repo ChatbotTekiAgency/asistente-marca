@@ -27,7 +27,6 @@ async function ContenidoMarca() {
 
   return (
     <>
-      <p className="text-sm text-zinc-400">Cuenta activa · @{cuenta.username}</p>
       <EditorMarca key={cuenta.id} inicial={perfil?.datos ?? perfilMarcaSchema.parse({})}
         revisionInicial={perfil?.revision ?? null} fechaInicial={perfil?.actualizadaEn.toISOString() ?? null}
         guardarAction={guardarPerfilMarca.bind(null, cuenta.id)} />

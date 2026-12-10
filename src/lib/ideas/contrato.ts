@@ -1,6 +1,7 @@
+import { redesSociales } from "../marca/validacion.ts";
 import { z } from "zod";
 import { camposMarca } from "../marca/validacion.ts";
-import { usoTendencias } from "../tendencias/contrato.ts";
+import { usoIdeas } from "./fuentes.ts";
 
 export const estadosIdea = ["nueva", "en_revision", "aprobada", "descartada"] as const;
 export const formatosIdea = ["reel", "carrusel", "imagen", "historia", "otro"] as const;
@@ -11,9 +12,7 @@ export const camposIdeaPerfil = z.enum([...camposMarca, "pilares", "identidadVis
 export const evidenciaIdea = z.discriminatedUnion("tipo", [
   z.strictObject({ tipo: z.literal("publicacion_propia"), ...referencia }),
   z.strictObject({ tipo: z.literal("publicacion_competidor"), ...referencia }),
-  z.strictObject({ tipo: z.literal("tendencia"), ...referencia }),
   z.strictObject({ tipo: z.literal("perfil"), ...referencia, campo: camposIdeaPerfil }),
-  z.strictObject({ tipo: z.literal("enriquecimiento"), ...referencia }),
 ]);
 export type ReferenciaIdea = z.infer<typeof evidenciaIdea>;
 
@@ -26,11 +25,12 @@ export const ideaContenido = z.strictObject({
 });
 const generacion = {
   clave: z.uuid(), solicitud: texto(2500), proveedor: z.enum(["mock", "anthropic"]),
-  modelo: texto(128).optional(), uso: usoTendencias.omit({ busquedasWeb: true }).optional(),
+  modelo: texto(128).optional(), uso: usoIdeas.optional(),
   parametros: z.strictObject({
     cantidad: z.number().int().min(1).max(10), tema: texto(160).optional(),
     formato: z.enum(formatosIdea).optional(), mercado: texto(120).optional(),
     objetivo: texto(500).optional(), publico: texto(300).optional(), pilar: texto(160).optional(),
+    red: z.enum(redesSociales).optional(),
     intervalo: z.strictObject({ desde: z.iso.date(), hasta: z.iso.date() }).optional(),
   }),
 };

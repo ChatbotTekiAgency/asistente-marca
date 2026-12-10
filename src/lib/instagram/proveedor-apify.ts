@@ -7,18 +7,19 @@ import { cuentas } from "@/db/schema";
 import { env } from "@/env";
 import { crearClienteApify, iniciarInstagram, leerDatasetInstagram, TIMEOUT_ACTOR_SECS } from "./apify-cliente";
 import type { ProveedorDatos } from "./proveedor-datos";
+import { MAX_RESULTADOS_APIFY } from "../inspiracion/contrato-ingesta";
 
 const TIMEOUT_HTTP_SECS = 75;
-const MAX_RESULTADOS = 100;
+export class CapturaEnCurso extends Error {}
 
 export const proveedorApify: ProveedorDatos = {
-  async obtenerPublicaciones({ cuentaId, limite = 50, ejecucionAutorizada }) {
+  async obtenerPublicaciones({ cuentaId, limite = 50, maxUsd, ejecucionAutorizada }) {
     if (ejecucionAutorizada !== true || !env.APIFY_TOKEN) {
       throw new Error("Apify requiere un token de servidor y autorización explícita para esta ejecución.");
     }
 
     const id = z.uuid().parse(cuentaId);
-    const resultados = z.number().int().min(1).max(MAX_RESULTADOS).parse(limite);
+    const resultados = z.number().int().min(1).max(MAX_RESULTADOS_APIFY).parse(limite);
     const [reserva] = await db.update(cuentas)
       .set({ apifyReservadaHasta: sql`date_trunc('milliseconds', clock_timestamp()) + interval '8 minutes'` })
       .where(and(eq(cuentas.id, id), or(
@@ -28,14 +29,14 @@ export const proveedorApify: ProveedorDatos = {
       .returning({ username: cuentas.username, hasta: cuentas.apifyReservadaHasta })
       .catch(() => { throw new Error("No se pudo reservar la cuenta para la ejecución de Apify."); });
     if (!reserva?.hasta) {
-      throw new Error("La cuenta no existe o ya está reservada para una ejecución de Apify.");
+      throw new CapturaEnCurso("Ya hay una captura en curso para esta cuenta.");
     }
 
     let estadoConfirmado = true;
     try {
       const cliente = crearClienteApify(env.APIFY_TOKEN, TIMEOUT_HTTP_SECS);
       estadoConfirmado = false;
-      const inicio = await iniciarInstagram(cliente, reserva.username, resultados);
+      const inicio = await iniciarInstagram(cliente, reserva.username, resultados, maxUsd);
 
       const corrida = await cliente.run(inicio.id).waitForFinish({ waitSecs: TIMEOUT_ACTOR_SECS + 15 });
       estadoConfirmado = ["SUCCEEDED", "FAILED", "ABORTED", "TIMED-OUT"].includes(corrida.status);

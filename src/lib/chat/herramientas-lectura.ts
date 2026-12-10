@@ -3,8 +3,8 @@ import type { z } from "zod";
 
 type ErrorConsulta = { estado: "parametros_invalidos" | "limite_de_consultas" | "consulta_no_disponible" };
 
-export function crearHerramientaLectura() {
-  let restantes = 4;
+export function crearHerramientaLectura(limite = 4) {
+  let restantes = limite;
   return function lectura<I, R>(descripcion: string, schema: z.ZodType<I>, consultar: (args: I) => Promise<R>) {
     return {
       description: descripcion, inputSchema: zodSchema(schema),

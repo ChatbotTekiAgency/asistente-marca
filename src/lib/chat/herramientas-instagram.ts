@@ -19,7 +19,7 @@ const intervalo = z.strictObject({ desde: fecha, hasta: fecha })
   .describe("Fechas de publicación YYYY-MM-DD inclusivas en hora de Bogotá.");
 
 const metodologia = "Datos públicos importados. Se usa la última captura por publicación. Null significa desconocido. "
-  + "Las interacciones suman Me gusta y comentarios solo cuando ambos se conocen. Los totales suman los valores disponibles.";
+  + "Los rankings se basan en Me gusta. Los totales suman los valores disponibles.";
 
 function estado(cantidad: number) {
   return cantidad > 0 ? "ok" : "sin_datos";
@@ -34,15 +34,15 @@ function publicaciones(filas: FilaPublicacion[]) {
   return {
     estado: estado(filas.length), metodologia,
     publicaciones: filas.map(({
-      shortcode, tipo, url, publicadaEn, likes, comentarios, reproducciones, capturadaEn, interaccionesRegistradas, captionNoConfiable,
-    }) => ({ shortcode, tipo, url, publicadaEn, likes, comentarios, reproducciones, capturadaEn, interaccionesRegistradas, captionNoConfiable })),
+      shortcode, tipo, url, publicadaEn, likes, reproducciones, capturadaEn, interaccionesRegistradas, captionNoConfiable,
+    }) => ({ shortcode, tipo, url, publicadaEn, likes, reproducciones, capturadaEn, interaccionesRegistradas, captionNoConfiable })),
   };
 }
 
 export function crearHerramientasInstagram<T extends PgQueryResultHKT>(
   db: PgDatabase<T>, cuentaId: string, lectura = crearHerramientaLectura(),
 ) {
-  const consultas = crearConsultasInstagram(db, cuentaId, true);
+  const consultas = crearConsultasInstagram(db, cuentaId);
   const analitica = (filtros: z.infer<typeof intervalo>) =>
     consultarAnaliticaInstagram(db, cuentaId, filtrosAnalitica.parse(filtros), { soloResumen: true });
 
@@ -52,7 +52,7 @@ export function crearHerramientasInstagram<T extends PgQueryResultHKT>(
       async ({ cantidad = 5 }) => publicaciones(await consultas.recientes(cantidad)),
     ),
     obtenerMejoresPublicaciones: lectura(
-      "Ordena publicaciones de la cuenta propia por Me gusta más comentarios, con ambos valores conocidos.", listado,
+      "Ordena publicaciones de la cuenta propia por Me gusta, cuando el dato está disponible.", listado,
       async ({ cantidad = 5 }) => publicaciones(await consultas.masInteracciones(cantidad)),
     ),
     obtenerRendimientoPorFormato: lectura(

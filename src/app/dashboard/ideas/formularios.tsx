@@ -5,6 +5,7 @@ import { useRef, useState, useTransition, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { redesSociales } from "@/lib/marca/validacion";
 import { editarIdea, formatosIdea } from "@/lib/ideas/contrato";
 import { solicitarIdeas, type SolicitudIdeas } from "@/lib/ideas/solicitud";
 import type { ideasContenido } from "@/db/schema";
@@ -47,13 +48,14 @@ function useOperacion(cuenta: string) {
   return { resultado, pendiente, ejecutar, informar };
 }
 
-export function Generador({ cuenta, modo, presupuesto, maxPorSolicitud }: {
+export function Generador({ cuenta, modo, presupuesto, maxPorSolicitud, huellaConfiguracion }: {
   cuenta: string; modo: "mock" | "anthropic"; presupuesto: number; maxPorSolicitud: number;
+  huellaConfiguracion: string;
 }) {
   const { resultado, pendiente, ejecutar, informar } = useOperacion(cuenta);
   const [solicitud, preparar] = useState<SolicitudIdeas>();
   function generar(datos: SolicitudIdeas, confirmada: boolean) {
-    ejecutar({ tipo: "generar", modo, confirmada, datos }, () => preparar(undefined));
+    ejecutar({ tipo: "generar", modo, confirmada, datos, huellaConfiguracion }, () => preparar(undefined));
   }
   function enviar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault();
@@ -63,6 +65,7 @@ export function Generador({ cuenta, modo, presupuesto, maxPorSolicitud }: {
     const desde = leer("desde");
     const hasta = leer("hasta");
     const validada = solicitarIdeas.safeParse({ clave: crypto.randomUUID(), tema: leer("tema"), objetivo: leer("objetivo"),
+      red: redesSociales.find((red) => red === leer("red")),
       publico: leer("publico"), pilar: leer("pilar"), formato: formatosIdea.find((formato) => formato === leer("formato")),
       cantidad: Number(formulario.get("cantidad")), intervalo: desde || hasta ? { desde, hasta } : undefined });
     if (!validada.success) {
@@ -75,13 +78,19 @@ export function Generador({ cuenta, modo, presupuesto, maxPorSolicitud }: {
   }
 
   return <div className="space-y-4">
-    <p className="text-sm text-muted-foreground">{modo === "mock" ? "Proveedor mock · Ideas simuladas sin costo" : `Proveedor Anthropic · Presupuesto máximo estimado de US$ ${presupuesto.toFixed(5)} por generación`}</p>
+    <p className="text-sm text-muted-foreground">{modo === "mock" ? "Ideas simuladas sin costo" : `Proveedor Anthropic · Presupuesto máximo estimado de US$ ${presupuesto.toFixed(5)} por generación`}</p>
     <form onSubmit={enviar}>
       <fieldset disabled={pendiente || !!solicitud} className="space-y-4">
         <div className={rejilla}>
           <label className={campo}>Tema (opcional)<Input name="tema" maxLength={160} /></label>
           <label className={campo}>Objetivo comunicativo<Input name="objetivo" maxLength={500} required defaultValue="Educar y aportar valor a la audiencia" /></label>
           <label className={campo}>Público objetivo (opcional)<Input name="publico" maxLength={300} /></label>
+          <label className={campo}>Canal (opcional)
+            <select name="red" className={select} defaultValue="">
+              <option value="">Sin preferencia</option>
+              {redesSociales.map((red) => <option key={red}>{red}</option>)}
+            </select>
+          </label>
           <label className={campo}>Pilar de contenido (opcional)<Input name="pilar" maxLength={160} /></label>
           <Formato />
           <label className={campo}>Cantidad<select className={select} name="cantidad" defaultValue={Math.min(3, maxPorSolicitud)}>

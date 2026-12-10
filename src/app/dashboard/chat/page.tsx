@@ -42,7 +42,6 @@ async function ContenidoChat({ searchParams }: { searchParams: Busqueda }) {
       <Card className="min-w-0 self-start border border-white/10 bg-zinc-900 text-zinc-100">
         <CardHeader>
           <h2 className="font-semibold">Conversaciones</h2>
-          <p className="truncate text-xs text-zinc-400">@{cuenta.username}</p>
         </CardHeader>
         <CardContent className="space-y-4">
           <NuevaConversacion key={cuenta.id} />

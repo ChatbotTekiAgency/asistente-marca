@@ -9,6 +9,20 @@ import { consultarAnaliticaInstagram } from "@/lib/instagram/analitica";
 import { filtrosAnalitica, formatosInstagram } from "@/lib/instagram/filtros-analitica";
 import { PanelAnalitica } from "./informe";
 import { formatos } from "./presentacion";
+import { configuracionApifyCompetidores } from "@/lib/inspiracion/apify";
+import { capturarCuenta } from "../acciones-captura";
+import { CapturaCuenta, NuevaCuenta } from "../gestion-cuenta";
+
+export const maxDuration = 180;
+
+async function CapturaActiva() {
+  const cuenta = await getCuentaActiva();
+  if (!cuenta) return null;
+  return <CapturaCuenta key={cuenta.id} username={cuenta.username}
+    maxUsd={configuracionApifyCompetidores()?.maxUsd ?? null} capturarAction={capturarCuenta.bind(null, cuenta.id)} />;
+}
+
+
 
 type Busqueda = Promise<Record<string, string | string[] | undefined>>;
 const ruta = "/dashboard/analitica";
@@ -26,7 +40,7 @@ async function Contenido({ searchParams }: { searchParams: Busqueda }) {
 
   return (
     <>
-      <p className="text-sm text-zinc-400">Métricas públicas de @{cuenta.username} · Horario de Bogotá</p>
+      <p className="text-sm text-zinc-400">Métricas públicas de Instagram. Las fechas se muestran en hora de Bogotá.</p>
       <Card className="border border-white/10 bg-zinc-900 text-zinc-100 ring-0">
         <CardContent>
           <form action={ruta} method="get" aria-label="Filtros de analítica"
@@ -51,7 +65,7 @@ async function Contenido({ searchParams }: { searchParams: Busqueda }) {
               <span className="block text-xs text-zinc-300">Orden de la tabla</span>
               <select name="orden" defaultValue={filtros.orden} className={selector}>
                 <option value="fecha">Más recientes</option>
-                <option value="interacciones">Más interacciones</option>
+                <option value="interacciones">Más Me gusta</option>
               </select>
             </label>
             <div className="flex flex-wrap gap-2">
@@ -76,6 +90,8 @@ export default function AnaliticaPage({ searchParams }: { searchParams: Busqueda
   return (
     <section className="space-y-4" aria-labelledby="titulo-analitica">
       <h1 id="titulo-analitica" className="text-3xl font-bold tracking-tight text-white">Analítica de Instagram</h1>
+      <NuevaCuenta />
+      <Suspense fallback={null}><CapturaActiva /></Suspense>
       <Suspense fallback={<p className="text-sm text-zinc-400">Cargando analítica…</p>}>
         <Contenido searchParams={searchParams} />
       </Suspense>

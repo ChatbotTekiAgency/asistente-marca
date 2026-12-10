@@ -4,7 +4,8 @@ import { solicitarIdeas } from "../../../lib/ideas/solicitud.ts";
 import type { crearRepositorioIdeas } from "../../../lib/ideas/repositorio.ts";
 
 const operacion = z.discriminatedUnion("tipo", [
-  z.strictObject({ tipo: z.literal("generar"), modo: z.enum(["mock", "anthropic"]), confirmada: z.boolean(), datos: solicitarIdeas }),
+  z.strictObject({ tipo: z.literal("generar"), modo: z.enum(["mock", "anthropic"]), confirmada: z.boolean(), datos: solicitarIdeas,
+    huellaConfiguracion: z.string().regex(/^[a-f0-9]{64}$/).optional() }),
   z.strictObject({ tipo: z.literal("editar"), datos: editarIdea }),
   z.strictObject({ tipo: z.literal("estado"), datos: cambioEstadoIdea }),
 ]);
@@ -30,7 +31,7 @@ export const camposIdea = [
 ] as const;
 
 export async function operarIdeas(entrada: unknown, banco: Banco, configurar: () => "mock" | "anthropic",
-  generar: (entrada: unknown) => Promise<Generacion>): Promise<ResultadoIdeas> {
+  generar: (entrada: unknown) => Promise<Generacion>, huellaConfiguracion?: string): Promise<ResultadoIdeas> {
   const validada = operacion.safeParse(entrada);
   if (!validada.success) return { ok: false, mensaje: "Revisa los campos y los límites del formulario." };
   const { data } = validada;
@@ -40,6 +41,9 @@ export async function operarIdeas(entrada: unknown, banco: Banco, configurar: ()
       : { ok: false, mensaje: "La idea cambió o no pertenece a la cuenta activa. Recarga antes de intentarlo." };
   }
   const modo = configurar();
+  if (modo === "anthropic" && huellaConfiguracion && huellaConfiguracion !== data.huellaConfiguracion) {
+    return { ok: false, mensaje: "Cambió la configuración de IA. Revisa el presupuesto actualizado y vuelve a confirmar." };
+  }
   if (modo !== data.modo || (modo === "anthropic" && !data.confirmada)) {
     return { ok: false, mensaje: "Confirma la generación con el proveedor actual antes de continuar." };
   }

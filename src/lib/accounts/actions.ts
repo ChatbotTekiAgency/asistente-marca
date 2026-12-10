@@ -3,11 +3,39 @@
 
 import { cookies } from "next/headers";
 import { eq } from "drizzle-orm";
+import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
 import { db } from "@/db";
 import { cuentas } from "@/db/schema";
 import { verifySession } from "@/lib/auth/session";
+import { perfilInstagram } from "@/lib/instagram/usuario";
+
+async function guardarCuentaActiva(id: string) {
+  (await cookies()).set("cuenta_activa", id, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    maxAge: 60 * 60 * 24 * 30,
+  });
+}
+
+export async function crearCuenta(_: { ok: boolean; mensaje: string } | null, form: FormData) {
+  if (!await verifySession()) return { ok: false, mensaje: "Vuelve a iniciar sesión." };
+  const usuario = perfilInstagram.safeParse(form.get("perfil"));
+  if (!usuario.success) return { ok: false, mensaje: "Escribe el usuario o la URL de un perfil de Instagram." };
+  try {
+    const [cuenta] = await db.insert(cuentas).values({ username: usuario.data })
+      .onConflictDoNothing().returning({ id: cuentas.id });
+    if (!cuenta) return { ok: false, mensaje: "Esta cuenta ya está registrada. Puedes seleccionarla en el encabezado." };
+    await guardarCuentaActiva(cuenta.id);
+    revalidatePath("/dashboard", "layout");
+    return { ok: true, mensaje: `@${usuario.data} está lista para importar publicaciones.` };
+  } catch {
+    return { ok: false, mensaje: "No se pudo registrar la cuenta. Intenta de nuevo." };
+  }
+}
 
 export async function seleccionarCuenta(cuentaId: string) {
   // 1. Verificar autenticación
@@ -36,13 +64,5 @@ export async function seleccionarCuenta(cuentaId: string) {
   }
 
   // 4. Guardar UUID en cookie
-  const cookieStore = await cookies();
-
-  cookieStore.set("cuenta_activa", cuenta.id, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    path: "/",
-    maxAge: 60 * 60 * 24 * 30,
-  });
+  await guardarCuentaActiva(cuenta.id);
 }

@@ -9,7 +9,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Campo, atributoError } from "./campo";
 import { EditorVisual } from "./editor-visual";
 import {
-  erroresDePerfil, guardarPerfilSchema, limitesMarca, limitesPilar,
+  erroresDePerfil, guardarPerfilSchema, limitesMarca, limitesPilar, camposEstrategicos, redesSociales,
+  type PilarMarca,
   type CampoMarca, type DatosPerfilMarca, type ResultadoGuardarPerfil,
 } from "@/lib/marca/validacion";
 
@@ -31,7 +32,7 @@ const secciones: { id: string; titulo: string; campos: [CampoMarca, string][] }[
   ] },
 ];
 
-type BorradorPilar = { clave: string; nombre: string; descripcion: string; objetivo: string; temas: string };
+type BorradorPilar = Omit<PilarMarca, "temas"> & { clave: string; temas: string };
 const sinPilar = { nombre: "", descripcion: "", objetivo: "", temas: "" };
 const fecha = new Intl.DateTimeFormat("es-CO", {
   dateStyle: "medium", timeStyle: "short", timeZone: "America/Bogota",
@@ -67,9 +68,11 @@ export function EditorMarca({ inicial, revisionInicial, fechaInicial, guardarAct
     if (pendiente || conflicto) return;
     const entrada = guardarPerfilSchema.safeParse({
       revision,
-      datos: { ...datos, pilares: pilares.map(({ nombre, descripcion, objetivo, temas }) => ({
-        nombre, descripcion, objetivo, temas: temas.split(/\r?\n/).map((tema) => tema.trim()).filter(Boolean),
-      })) },
+      datos: { ...datos, pilares: pilares.map((pilar) => {
+        const { clave, temas, ...campos } = pilar;
+        void clave;
+        return { ...campos, temas: temas.split(/\r?\n/).map((tema) => tema.trim()).filter(Boolean) };
+      }) },
     });
     if (!entrada.success) {
       setResultado({ estado: "invalido", errores: erroresDePerfil(entrada.error) });
@@ -90,7 +93,7 @@ export function EditorMarca({ inicial, revisionInicial, fechaInicial, guardarAct
     });
   }
 
-  function editarPilar(clave: string, campo: keyof typeof sinPilar, valor: string) {
+  function editarPilar<K extends keyof BorradorPilar>(clave: string, campo: K, valor: BorradorPilar[K]) {
     setPilares((lista) => lista.map((pilar) => pilar.clave === clave ? { ...pilar, [campo]: valor } : pilar));
   }
 
@@ -141,14 +144,14 @@ export function EditorMarca({ inicial, revisionInicial, fechaInicial, guardarAct
               {id === "estrategia" && (
                 <div className="space-y-3 border-t border-white/10 pt-4 sm:col-span-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h3 className="font-medium">Pilares de contenido</h3>
+                    <h3 className="font-medium">Pilares</h3>
                     <Button type="button" variant="outline" disabled={pilares.length >= limitesPilar.cantidad}
                       onClick={() => cambiarLista([...pilares, { ...sinPilar, clave: crypto.randomUUID() }])}>
                       <Plus aria-hidden /> Añadir pilar
                     </Button>
                   </div>
                   {errores["datos.pilares"] && <p className="text-sm text-red-300">{errores["datos.pilares"]}</p>}
-                  {!pilares.length && <p className="text-sm text-zinc-400">Añade los temas que la marca quiere cubrir de forma recurrente.</p>}
+                  {!pilares.length && <p className="text-sm text-zinc-400">Define cómo se comunica la marca y qué busca conseguir en cada canal.</p>}
                   {pilares.map((pilar, indice) => (
                     <div key={pilar.clave} className="grid gap-3 rounded-lg border border-white/10 bg-zinc-950/60 p-4 sm:grid-cols-2">
                       <div className="flex items-center justify-between gap-2 sm:col-span-2">
@@ -157,16 +160,29 @@ export function EditorMarca({ inicial, revisionInicial, fechaInicial, guardarAct
                           Quitar
                         </Button>
                       </div>
+                      <fieldset className="space-y-2 sm:col-span-2">
+                        <legend>Canales</legend>
+                        <p className="text-sm text-zinc-400">Sin selección, el pilar se aplica a todos los canales.</p>
+                        <div className="flex flex-wrap gap-4">
+                          {redesSociales.map((red) => <label key={red} className="flex items-center gap-2">
+                            <input type="checkbox" checked={pilar.redes?.includes(red) ?? false} onChange={(event) => {
+                              const seleccion = pilar.redes ?? [];
+                              editarPilar(pilar.clave, "redes", event.target.checked ? [...seleccion, red] : seleccion.filter((item) => item !== red));
+                            }} />{red}
+                          </label>)}
+                        </div>
+                      </fieldset>
                       {([
-                        ["nombre", "Nombre"], ["descripcion", "Descripción"], ["objetivo", "Objetivo"],
+                        ["nombre", "Nombre"], ["descripcion", "Descripción"], ["objetivo", "Objetivo estratégico o comercial"],
                         ["temas", "Ejemplos de temas, uno por línea"],
-                      ] as const).map(([campo, etiqueta]) => {
+                        ...(Object.entries(camposEstrategicos) as [keyof typeof camposEstrategicos, string][]),
+                      ] satisfies [keyof Omit<BorradorPilar, "clave" | "redes">, string][]).map(([campo, etiqueta]) => {
                         const id = `pilar-${pilar.clave}-${campo}`;
                         const ruta = `datos.pilares.${indice}.${campo}`;
                         const error = errores[ruta] ?? Object.entries(errores).find(([clave]) => clave.startsWith(`${ruta}.`))?.[1];
                         const props = {
-                          ...atributoError(id, error), value: pilar[campo],
-                          maxLength: campo === "temas" ? undefined : limitesPilar[campo],
+                          ...atributoError(id, error), value: pilar[campo] ?? "",
+                          maxLength: campo === "temas" ? undefined : campo in camposEstrategicos ? 600 : limitesPilar[campo as "nombre" | "descripcion" | "objetivo"],
                           onChange: (event: { target: { value: string } }) => editarPilar(pilar.clave, campo, event.target.value),
                         };
                         return <Campo key={id} id={id} etiqueta={etiqueta} error={error}>

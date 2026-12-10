@@ -37,7 +37,7 @@ export async function crearBaseDePruebas() {
     );
     CREATE TABLE metricas_post (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), post_id uuid REFERENCES posts(id) NOT NULL, ingesta_id uuid NOT NULL,
-      likes bigint, comentarios bigint, reproducciones bigint, capturada_en timestamptz NOT NULL
+      likes bigint, comentarios bigint, reproducciones bigint, seguidores bigint, alcance bigint, capturada_en timestamptz NOT NULL
     );
   `);
   const db = drizzle(client);

@@ -5,17 +5,37 @@ import { PGlite } from "@electric-sql/pglite";
 import { count, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
-import { competidores, cuentas, ingestasCompetidor, metricasPostCompetidor, posts } from "../src/db/schema.ts";
+import { competidores, cuentas, ingestasCompetidor, metricasPost, metricasPostCompetidor, posts } from "../src/db/schema.ts";
+import { guardarIngestaPropia } from "../src/lib/instagram/ingestas.ts";
+import { perfilInstagram } from "../src/lib/instagram/usuario.ts";
 import { crearHerramientasCompetencia } from "../src/lib/chat/herramientas-competencia.ts";
-import { consultarComparacionCompetitiva } from "../src/lib/competencia/comparacion.ts";
-import { leerDatasetCompetidor, MAX_BYTES_JSON, MAX_FILAS_JSON } from "../src/lib/competencia/contrato-ingesta.ts";
-import { gestionarCorrida, iniciarCorrida, type ClienteCorridas } from "../src/lib/competencia/corridas.ts";
-import { crearIngestasCompetidor } from "../src/lib/competencia/ingestas.ts";
-import { ejecutarMutacionCompetidor } from "../src/lib/competencia/operacion.ts";
-import { crearRepositorioCompetencia } from "../src/lib/competencia/repositorio.ts";
+import { consultarComparacionCompetitiva } from "../src/lib/inspiracion/comparacion.ts";
+import { leerDatasetCompetidor, MAX_BYTES_JSON, MAX_FILAS_JSON } from "../src/lib/inspiracion/contrato-ingesta.ts";
+import { gestionarCorrida, iniciarCorrida, type ClienteCorridas } from "../src/lib/inspiracion/corridas.ts";
+import { crearIngestasCompetidor } from "../src/lib/inspiracion/ingestas.ts";
+import { ejecutarMutacionCompetidor } from "../src/lib/inspiracion/operacion.ts";
+import { crearRepositorioCompetencia } from "../src/lib/inspiracion/repositorio.ts";
 import { crearBaseDePruebas } from "./chat-db.ts";
 
 const datos = leerDatasetCompetidor(readFileSync(new URL("./fixtures/competidor-apify.json", import.meta.url)));
+
+test("registra cuentas sin ID externo y aísla capturas propias con reintentos idempotentes", async (t) => {
+  const cliente = new PGlite();
+  t.after(() => cliente.close());
+  const db = drizzle(cliente);
+  await migrate(db, { migrationsFolder: "drizzle" });
+  const username = perfilInstagram.parse("https://www.instagram.com/RIVAL_PRUEBA/");
+  const [cuenta, otra] = await db.insert(cuentas).values([{ username }, { username: "otra_marca" }]).returning();
+  assert.equal(cuenta.igUserId, null);
+  assert.deepEqual(await db.insert(cuentas).values({ username: username.toUpperCase() }).onConflictDoNothing().returning(), []);
+
+  const origen = { cuentaId: cuenta.id, proveedor: "apify", claveOrigen: "apify:prueba", apifyRunId: "prueba" };
+  assert.equal((await guardarIngestaPropia(db, origen, datos, new Date()))?.insertadas, 2);
+  assert.equal((await guardarIngestaPropia(db, origen, datos, new Date()))?.repetida, true);
+  assert.equal((await guardarIngestaPropia(db, { ...origen, cuentaId: otra.id }, datos, new Date()))?.rechazadas, 2);
+  assert.equal((await db.select().from(posts)).length, 2);
+  assert.equal((await db.select().from(metricasPost)).length, 2);
+});
 
 function causaPostgres(codigo: string, restriccion: string) {
   return (error: unknown) => {
@@ -40,7 +60,7 @@ test("recorre registro, ingesta, comparación y herramientas sobre el esquema mi
   }))).returning();
   const alta = { accion: "crear", datos: { perfil: "@Rival_Prueba", activo: true } };
   const escribir = (id: string, operacion: Parameters<ReturnType<typeof crearRepositorioCompetencia>["guardar"]>[0]) =>
-    crearRepositorioCompetencia(db, id).guardar(operacion, 5);
+    crearRepositorioCompetencia(db, id).guardar(operacion);
   assert.equal(await ejecutarMutacionCompetidor(alta, marca.id, async () => otra, escribir), "sin_cuenta");
   assert.equal(await ejecutarMutacionCompetidor(alta, marca.id, async () => marca, escribir), "guardado");
   assert.equal(await ejecutarMutacionCompetidor(alta, otra.id, async () => otra, escribir), "guardado");
@@ -76,13 +96,13 @@ test("recorre registro, ingesta, comparación y herramientas sobre el esquema mi
   const informe = await consultarComparacionCompetitiva(db, marca.id, { rivales: [rival.id, ajeno.id], pagina: 1 });
   assert.deepEqual(informe.cuentas.map(({ publicaciones }) => publicaciones), [47, 3]);
   const tools = crearHerramientasCompetencia(db, marca);
-  const top = await tools.posts_destacados_competencia.execute({ competidor: rival.username, cantidad: 1, metrica: "me_gusta" });
+  const top = await tools.posts_destacados_inspiracion.execute({ competidor: rival.username, cantidad: 1, metrica: "me_gusta" });
   assert.ok("publicaciones" in top);
   assert.equal(top.publicaciones[0].meGusta, "777");
   assert.equal(top.publicaciones[0].interacciones, "777");
   const [activo] = await db.select().from(competidores).where(eq(competidores.id, rival.id));
   assert.equal(await escribir(marca.id, { accion: "desactivar", id: activo.id, revision: activo.revision }), "guardado");
-  const comparacion = await tools.comparar_con_competencia.execute({});
+  const comparacion = await tools.comparar_con_inspiracion.execute({});
   assert.ok("cuentas" in comparacion);
   assert.equal(comparacion.cuentas.length, 1);
   assert.deepEqual(await db.select().from(posts).where(eq(posts.cuentaId, marca.id)).orderBy(posts.id),
@@ -108,6 +128,7 @@ test("aísla la ingesta, conserva NULL e historial, reutiliza datasets y soporta
       username text NOT NULL, activo boolean NOT NULL);
   `);
   await client.exec(readFileSync(new URL("../drizzle/0007_ingesta_competidores.sql", import.meta.url), "utf8"));
+  await client.exec("ALTER TABLE competidores ADD COLUMN tipo text NOT NULL DEFAULT 'competidor'; ALTER TABLE metricas_post_competidor ADD COLUMN seguidores bigint, ADD COLUMN alcance bigint;");
   const [marca, ajena] = await Promise.all([cuenta("marca_prueba"), cuenta("otra_prueba")]);
   const { rows: [rival, rivalAjeno] } = await client.query<{ id: string }>(
     "INSERT INTO competidores(cuenta_id,username,activo) VALUES ($1,'rival_prueba',true),($2,'rival_prueba',true) RETURNING id",
@@ -138,7 +159,7 @@ test("aísla la ingesta, conserva NULL e historial, reutiliza datasets y soporta
   assert.equal(lista.total, 2);
   const primera = lista.listado.find((p) => p.shortcode === "Rival_1");
   assert.equal(primera?.likes, null);
-  assert.equal(primera?.comentarios, 0);
+  assert.equal(primera?.comentarios, null);
   assert.ok(!JSON.stringify(lista).includes("Texto sintético que debe descartarse"));
   const nuevo = [{ ...(datos[0] as object), likesCount: 12 }, { ...(datos[1] as object),
     id: "103", shortCode: "Rival_3", url: "https://www.instagram.com/p/Rival_3/" }];
@@ -167,10 +188,13 @@ test("aísla la ingesta, conserva NULL e historial, reutiliza datasets y soporta
   assert.equal(inicios, 1);
   const id = (await repo.consultar()).corrida?.id;
   assert.ok(id);
+  assert.equal(arranques.find((r) => r.ok)?.corridaPendiente, id);
   assert.equal((await gestionarCorrida(fuera, proveedor, id, false)).ok, false);
-  assert.match((await gestionarCorrida(repo, proveedor, id, false)).mensaje, /sigue en curso/);
+  assert.equal((await gestionarCorrida(repo, proveedor, id, false)).corridaPendiente, id);
   estado = "SUCCEEDED";
-  assert.equal((await gestionarCorrida(repo, proveedor, id, false)).resultado?.repetida, true);
+  const completada = await gestionarCorrida(repo, proveedor, id, false);
+  assert.equal(completada.resultado?.repetida, true);
+  assert.equal(completada.corridaPendiente, undefined);
   assert.equal((await repo.consultar()).corrida, null);
   assert.equal((await iniciarCorrida(repo, proveedor, 20, 0.05)).ok, true);
   const idCancelar = (await repo.consultar()).corrida?.id;

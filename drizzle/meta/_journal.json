@@ -99,6 +99,34 @@
       "when": 1795460138417,
       "tag": "0013_diagnosticos_ideas",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796575792524,
+      "tag": "0014_cuentas_desde_panel",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1796577015335,
+      "tag": "0015_configuracion_ia",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1796938539836,
+      "tag": "0016_inspiracion_y_metricas",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796940064371,
+      "tag": "0017_pilares_por_canal",
+      "breakpoints": true
     }
   ]
 }

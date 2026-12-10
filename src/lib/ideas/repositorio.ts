@@ -1,8 +1,8 @@
+import { z } from "zod";
 import { createHash } from "node:crypto";
 import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import { evidenciasIdeas, generacionesIdeas, ideasContenido } from "../../db/schema.ts";
-import { claveInvestigacion } from "../tendencias/contrato.ts";
 import { cambioEstadoIdea, editarIdea, filtrosIdeas, generacionIdeas } from "./contrato.ts";
 import { resolverEvidenciaIdea } from "./evidencias.ts";
 import type { ReferenciaIdea } from "./contrato.ts";
@@ -72,7 +72,7 @@ export function crearRepositorioIdeas<T extends PgQueryResultHKT>(db: PgDatabase
       return filas.map((fila) => ({ ...fila, evidencias: fuentes.filter(({ ideaId }) => ideaId === fila.idea.id) }));
     },
     async obtener(id: unknown) {
-      const clave = claveInvestigacion.parse(id);
+      const clave = z.uuid().parse(id);
       const [fila] = await db.select({ idea: ideas, proveedor: generaciones.proveedor, modelo: generaciones.modelo }).from(ideas)
         .innerJoin(generaciones, and(eq(generaciones.cuentaId, ideas.cuentaId), eq(generaciones.id, ideas.generacionId)))
         .where(and(propias, eq(ideas.id, clave)));

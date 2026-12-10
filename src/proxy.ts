@@ -17,7 +17,7 @@ export async function proxy(request: NextRequest) {
   // Con sesión: evitar volver a /acceso
   if (session && isAccessPage) {
     return NextResponse.redirect(
-      new URL("/dashboard", request.url)
+      new URL("/dashboard/chat", request.url)
     );
   }
 

@@ -20,7 +20,7 @@ test("genera 1, 3 y 5 ideas simuladas y comprueba referencias, cuota e idempoten
   const [perfil] = await db.insert(perfilesMarca).values({ cuentaId: marca.id, tono: "Directo" }).returning();
   const construir = (cuentaId: string) => construirContextoIdeas(db, cuentaId, undefined, { ahora: new Date("2026-11-23T12:00:00Z") });
   const contexto = await construir(marca.id);
-  assert.deepEqual([contexto.tendencias, contexto.competencia], [[], []]);
+  assert.deepEqual(contexto.competencia, []);
   const reservas = crearReservasIdeas(db, marca.id);
   let llamadas = 0;
   const mock: MotorIdeas = { ...motorIdeasMock, async generar(...args) {
@@ -119,11 +119,11 @@ test("el cliente Anthropic genera JSON con transporte simulado, sin herramientas
 });
 
 test("el presupuesto corta antes de generar y se respetan las variables de límites", async () => {
-  const configuracion = configurarIdeas({ IDEAS_MAX_PER_REQUEST: "2", IDEAS_MAX_DAILY_GENERATIONS: "4", IDEAS_DAILY_LIMIT: "9" });
+  const configuracion = configurarIdeas({ IDEAS_PROVIDER: "mock", IDEAS_MAX_PER_REQUEST: "2", IDEAS_MAX_DAILY_GENERATIONS: "4", IDEAS_DAILY_LIMIT: "9" });
   assert.equal(configuracion.maxPorSolicitud, 2);
   assert.equal(configuracion.limiteDiario, 4);
-  assert.equal(configurarIdeas({ IDEAS_DAILY_LIMIT: "9" }).limiteDiario, 9);
-  assert.throws(() => configurarIdeas({ IDEAS_MAX_PER_REQUEST: "6" }));
+  assert.equal(configurarIdeas({ IDEAS_PROVIDER: "mock", IDEAS_DAILY_LIMIT: "9" }).limiteDiario, 9);
+  assert.throws(() => configurarIdeas({ IDEAS_PROVIDER: "mock", IDEAS_MAX_PER_REQUEST: "6" }));
   const rutas: string[] = [];
   const { motor } = configurarIdeas({
     IDEAS_PROVIDER: "anthropic", ANTHROPIC_API_KEY: "fixture", IDEAS_ANTHROPIC_MODEL: "claude-haiku-5-5",

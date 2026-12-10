@@ -22,7 +22,6 @@ import { sql } from "drizzle-orm";
 import type { UIMessage } from "ai";
 import type { PilarMarca } from "../lib/marca/validacion";
 import type { IdentidadVisual } from "../lib/marca/identidad-visual";
-import type { Clasificacion, Modalidad, Proveedor, Uso } from "../lib/enriquecimiento/contrato";
 import { erroresGeneracionIdeas, estadosIdea, formatosIdea } from "../lib/ideas/contrato.ts";
 import type { CategoriasEvaluacion, motivosEvaluacion } from "../lib/ideas/evaluacion-contrato";
 
@@ -30,7 +29,6 @@ export const cuentas = pgTable("cuentas", {
   id: uuid("id").defaultRandom().primaryKey(),
 
   igUserId: text("ig_user_id")
-    .notNull()
     .unique(),
 
   username: text("username").notNull(),
@@ -58,9 +56,17 @@ export const cuentas = pgTable("cuentas", {
   })
     .defaultNow()
     .notNull(),
-});
+}, (tabla) => [
+  uniqueIndex("cuentas_username_normalizado_idx").on(sql`lower(${tabla.username})`),
+]);
 
 export const tipoPost = pgEnum("tipo_post", ["carrusel", "video", "imagen"]);
+
+export const configuracionIa = pgTable("configuracion_ia", {
+  modulo: text("modulo").primaryKey(),
+  valores: jsonb("valores").$type<Record<string, string>>().notNull(),
+  revision: uuid("revision").defaultRandom().notNull(),
+});
 
 export const competidores = pgTable("competidores", {
   id: uuid("id").defaultRandom().primaryKey(),
@@ -70,15 +76,16 @@ export const competidores = pgTable("competidores", {
   nombre: text("nombre"),
   descripcion: text("descripcion"),
   activo: boolean("activo").notNull().default(false),
+  tipo: text("tipo", { enum: ["competidor", "referente"] }).notNull().default("competidor"),
+  // Columna histórica conservada sin las restricciones del antiguo cupo.
   cupo: integer("cupo"),
   revision: uuid("revision").notNull().defaultRandom(),
   creadoEn: timestamp("creado_en", { withTimezone: true }).defaultNow().notNull(),
   actualizadoEn: timestamp("actualizado_en", { withTimezone: true }).defaultNow().notNull(),
 }, (tabla) => [
   uniqueIndex("competidores_cuenta_username_idx").on(tabla.cuentaId, tabla.username),
-  uniqueIndex("competidores_cuenta_cupo_idx").on(tabla.cuentaId, tabla.cupo),
   check("competidores_username_normalizado", sql`${tabla.username} ~ '^[a-z0-9._]{1,30}$'`),
-  check("competidores_estado_cupo", sql`(${tabla.activo} = (${tabla.cupo} IS NOT NULL)) AND (${tabla.cupo} BETWEEN 1 AND 5 OR ${tabla.cupo} IS NULL)`),
+  check("inspiracion_tipo_valido", sql`${tabla.tipo} IN ('competidor', 'referente')`),
 ]);
 
 export const estadoIngesta = pgEnum("estado_ingesta", [
@@ -128,6 +135,8 @@ export const metricasPost = pgTable("metricas_post", {
   likes: bigint("likes", { mode: "number" }),
   comentarios: bigint("comentarios", { mode: "number" }),
   reproducciones: bigint("reproducciones", { mode: "number" }),
+  seguidores: bigint("seguidores", { mode: "number" }),
+  alcance: bigint("alcance", { mode: "number" }),
   capturadaEn: timestamp("capturada_en", { withTimezone: true }).notNull(),
 }, (tabla) => [
   uniqueIndex("metricas_post_ingesta_idx").on(tabla.postId, tabla.ingestaId),
@@ -192,6 +201,8 @@ export const metricasPostCompetidor = pgTable("metricas_post_competidor", {
   likes: bigint("likes", { mode: "number" }),
   comentarios: bigint("comentarios", { mode: "number" }),
   reproducciones: bigint("reproducciones", { mode: "number" }),
+  seguidores: bigint("seguidores", { mode: "number" }),
+  alcance: bigint("alcance", { mode: "number" }),
   capturadaEn: timestamp("capturada_en", { withTimezone: true }).notNull(),
 }, (t) => [
   foreignKey({ name: "metricas_competidor_fk_post", columns: [t.competidorId, t.postId],
@@ -272,20 +283,21 @@ export const perfilesMarca = pgTable("perfiles_marca", {
   check("perfiles_marca_identidad_visual_objeto", sql`jsonb_typeof(${tabla.identidadVisual}) = 'object'`),
 ]);
 
+// Tablas históricas: se declaran para conservar los registros y las claves foráneas de Ideas.
 export const enriquecimientos = pgTable("enriquecimientos_post", {
   id: uuid("id").defaultRandom().primaryKey(),
   postId: uuid("post_id").notNull().references(() => posts.id),
   versionEsquema: integer("version_esquema").notNull(),
   versionPrompt: integer("version_prompt").notNull(),
-  proveedor: text("proveedor").$type<Proveedor>().notNull(),
+  proveedor: text("proveedor").notNull(),
   modelo: text("modelo").notNull(),
-  modalidad: text("modalidad").$type<Modalidad>().notNull(),
+  modalidad: text("modalidad").notNull(),
   hashContenido: text("hash_contenido").notNull(),
   estado: text("estado").$type<"en_curso" | "completado" | "fallido">().notNull(),
   intento: uuid("intento").notNull(),
   venceEn: timestamp("vence_en", { withTimezone: true }).notNull(),
-  clasificacion: jsonb("clasificacion").$type<Clasificacion>(),
-  uso: jsonb("uso").$type<Uso>(),
+  clasificacion: jsonb("clasificacion"),
+  uso: jsonb("uso"),
   analizadoEn: timestamp("analizado_en", { withTimezone: true }),
 }, (tabla) => [
   uniqueIndex("enriquecimientos_identidad_idx").on(

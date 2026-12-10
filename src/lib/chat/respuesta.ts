@@ -1,4 +1,4 @@
-import { createUIMessageStream, createUIMessageStreamResponse } from "ai";
+import { createUIMessageStream, createUIMessageStreamResponse, type UIMessage } from "ai";
 import { ErrorChat, MAX_GENERACION_MS, type Turno } from "./contrato.ts";
 import type { GenerarRespuesta } from "./proveedor.ts";
 import type { crearRepositorioChat } from "./repositorio.ts";
@@ -6,7 +6,7 @@ import type { crearRepositorioChat } from "./repositorio.ts";
 type Repositorio = ReturnType<typeof crearRepositorioChat>;
 
 export function transmitirTurno({
-  cuentaId, turno, reserva, generar, signal, completar, liberar,
+  cuentaId, turno, reserva, generar, signal, completar, liberar, timeoutMs = MAX_GENERACION_MS,
 }: {
   cuentaId: string;
   turno: Turno;
@@ -15,6 +15,7 @@ export function transmitirTurno({
   signal: AbortSignal;
   completar: Repositorio["completar"];
   liberar: Repositorio["liberar"];
+  timeoutMs?: number;
 }) {
   return createUIMessageStreamResponse({
     stream: createUIMessageStream({
@@ -28,21 +29,28 @@ export function transmitirTurno({
         if (reserva.tipo === "repetida") {
           for (const parte of reserva.mensaje.parts) {
             if (parte.type === "text") emitir(parte.text);
+            if (parte.type === "data-grafica") writer.write(parte);
           }
         } else {
-          const plazo = AbortSignal.timeout(MAX_GENERACION_MS);
+          const plazo = AbortSignal.timeout(timeoutMs);
           try {
             let texto = "";
+            const partes: UIMessage["parts"] = [];
             const timeout = AbortSignal.any([signal, plazo]);
             timeout.throwIfAborted();
             const uso = await generar(reserva.contexto, timeout, (fragmento) => {
               texto += fragmento;
               emitir(fragmento);
+            }, (grafica) => {
+              const parte = { type: "data-grafica" as const, id: crypto.randomUUID(), data: grafica };
+              partes.push(parte);
+              writer.write(parte);
             });
             timeout.throwIfAborted();
-            if (!texto.trim()) throw new Error("Respuesta vacía.");
+            if (!texto.trim() && !partes.length) throw new Error("Respuesta vacía.");
+            if (texto.trim()) partes.unshift({ type: "text", text: texto, state: "done" });
             await completar(cuentaId, turno, reserva.intento, {
-              id, partes: [{ type: "text", text: texto, state: "done" }], uso,
+              id, partes, uso,
             });
           } catch (error) {
             await liberar(cuentaId, turno.conversacionId, reserva.intento).catch(() => undefined);

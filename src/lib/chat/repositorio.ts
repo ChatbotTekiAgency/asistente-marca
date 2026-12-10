@@ -44,7 +44,7 @@ export function crearRepositorioChat<T extends PgQueryResultHKT>(db: PgDatabase<
       return filas.map(paraInterfaz);
     },
 
-    reservar(cuentaId: string, turno: Turno, limite: number) {
+    reservar(cuentaId: string, turno: Turno, limite: number, turnosPrevios = 10) {
       return db.transaction(async (tx) => {
         await tx.execute(sql`SET LOCAL statement_timeout = '8s'`);
         const filtro = alcance(cuentaId, turno.conversacionId);
@@ -109,7 +109,7 @@ export function crearRepositorioChat<T extends PgQueryResultHKT>(db: PgDatabase<
                 eq(respuestas.solicitudId, mensajes.solicitudId), eq(respuestas.rol, "assistant"),
               ))),
             )),
-          ))).orderBy(desc(mensajes.orden)).limit(21);
+          ))).orderBy(desc(mensajes.orden)).limit(turnosPrevios * 2 + 1);
         return { tipo: "nueva", intento, contexto: historial.reverse().map(paraInterfaz) } as const;
       });
     },

@@ -39,13 +39,13 @@ test("consulta métricas públicas recientes, por formato y por cuenta, preserva
   assert.equal(recientes[2].likes, 10);
   assert.ok(!("caption" in recientes[0]));
   assert.deepEqual((await reportes.masInteracciones()).map((fila) => [fila.id, fila.interaccionesRegistradas]),
-    [[imagen.id, "15"], [video.id, "12"]]);
+    [[video.id, "10"]]);
   const porFormato = await reportes.porFormato();
   assert.deepEqual(porFormato.map((fila) => [fila.tipo, fila.publicaciones, fila.likes]),
     [["video", 2, "10"], ["imagen", 1, null]]);
   assert.deepEqual(await reportes.resumenPublico(), {
-    publicaciones: 3, publicacionesConLikes: 1, publicacionesConComentarios: 2,
-    publicacionesConReproducciones: 1, likes: "10", comentarios: "17", reproducciones: "5",
+    publicaciones: 3, publicacionesConLikes: 1,
+    publicacionesConReproducciones: 1, likes: "10", reproducciones: "5",
   });
   assert.equal((await crearConsultasInstagram(db, vacia).resumenPublico()).likes, null);
   assert.deepEqual(await reportes.recientes(1), [recientes[0]]);
@@ -63,21 +63,20 @@ test("consulta métricas públicas recientes, por formato y por cuenta, preserva
   assert.equal(nuevas.publicaciones[0].capturadaEn, null);
   const mejores = await tools.obtenerMejoresPublicaciones.execute({});
   assert.ok("publicaciones" in mejores);
-  assert.deepEqual(mejores.publicaciones.map(({ shortcode, interaccionesRegistradas }) => [shortcode, interaccionesRegistradas]), [["0", "12"]]);
+  assert.deepEqual(mejores.publicaciones.map(({ shortcode, interaccionesRegistradas }) => [shortcode, interaccionesRegistradas]), [["0", "10"]]);
   assert.equal(mejores.publicaciones[0].url, "https://www.instagram.com/p/0/");
   assert.equal(mejores.publicaciones[0].capturadaEn?.toISOString(), "2026-02-02T00:00:00.000Z");
   const formatos = await tools.obtenerRendimientoPorFormato.execute({ desde });
   assert.ok("formatos" in formatos);
   assert.deepEqual(formatos.formatos.map(({ tipo, mediana, conInteracciones }) => [tipo, mediana, conInteracciones]),
-    [["video", 12, 1], ["imagen", null, 0]]);
-  assert.equal(Date.parse(formatos.formatos[0].ultimaCaptura!), Date.UTC(2026, 1, 2));
+    [["video", 10, 1], ["imagen", null, 0]]);
   const resumen = await tools.obtenerResumenInstagram.execute({ desde });
   assert.ok("resumen" in resumen);
   assert.equal(resumen.resumen.publicaciones, 3);
   assert.equal(resumen.resumen.likes, "10");
   assert.equal(resumen.resumen.conInteracciones, 1);
   const competencia = crearHerramientasCompetencia(db, { id: marca, username: "marca" }, lectura);
-  assert.equal((await competencia.comparar_con_competencia.execute({})).estado, "limite_de_consultas");
+  assert.equal((await competencia.comparar_con_inspiracion.execute({})).estado, "limite_de_consultas");
   assert.equal((await crearHerramientasInstagram(db, vacia).obtenerResumenInstagram.execute({})).estado, "sin_datos");
 
   const buscar = crearHerramientasInstagram(db, marca).buscarPublicaciones;

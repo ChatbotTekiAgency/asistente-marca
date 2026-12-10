@@ -1,3 +1,4 @@
+import { redesSociales } from "../marca/validacion.ts";
 import { z } from "zod";
 import { formatosIdea, ideaContenido } from "./contrato.ts";
 import { intervaloIdeas } from "./contexto-contrato.ts";
@@ -7,6 +8,7 @@ export const solicitarIdeas = z.strictObject({
   clave: z.uuid(), cantidad: z.number().int().min(1).max(5).default(3),
   tema: breve(160).optional(), objetivo: breve(500).default("Educar y aportar valor a la audiencia"),
   publico: breve(300).optional(), formato: z.enum(formatosIdea).optional(), pilar: breve(160).optional(),
+  red: z.enum(redesSociales).optional(),
   intervalo: intervaloIdeas.optional(),
 });
 export type SolicitudIdeas = z.output<typeof solicitarIdeas>;

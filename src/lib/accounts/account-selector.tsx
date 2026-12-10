@@ -86,8 +86,8 @@ export default function AccountSelector({
       </select>
 
       {isPending && (
-        <span className="text-xs text-zinc-400">
-          Actualizando cuenta...
+        <span role="status" className="text-xs text-zinc-400">
+          Actualizando cuenta…
         </span>
       )}
 
