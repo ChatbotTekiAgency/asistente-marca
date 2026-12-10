@@ -17,6 +17,7 @@ import {
   boolean,
   foreignKey,
   numeric,
+  doublePrecision,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 import type { UIMessage } from "ai";
@@ -506,3 +507,57 @@ export const evidenciasIdeas = pgTable("evidencias_ideas", {
     AND (${t.tipo} = 'perfil') = (${t.campoPerfil} IS NOT NULL)
     AND ${t.posicion} BETWEEN 1 AND 8 AND (${t.url} IS NULL OR ${t.url} LIKE 'https://%')`),
 ]);
+
+export const perfilesSociales = pgTable("perfiles_sociales", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  cuentaId: uuid("cuenta_id").notNull().references(() => cuentas.id),
+  plataforma: text("plataforma", { enum: ["instagram", "facebook", "tiktok", "linkedin", "x"] }).notNull(),
+  rol: text("rol", { enum: ["propio", "competidor", "referente"] }).notNull(),
+  username: text("username").notNull(),
+  url: text("url").notNull(),
+  externoId: text("externo_id"),
+  reservadoHasta: timestamp("reservado_hasta", { withTimezone: true }),
+}, (t) => [
+  uniqueIndex("perfiles_sociales_identidad_idx").on(t.cuentaId, t.plataforma, t.username),
+  check("perfiles_sociales_plataforma_valida", sql`${t.plataforma} IN ('instagram','facebook','tiktok','linkedin','x')`),
+  check("perfiles_sociales_rol_valido", sql`${t.rol} IN ('propio','competidor','referente')`),
+]);
+
+export const publicacionesSociales = pgTable("publicaciones_sociales", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  perfilId: uuid("perfil_id").notNull().references(() => perfilesSociales.id),
+  externoId: text("externo_id").notNull(),
+  url: text("url").notNull(),
+  publicadaEn: timestamp("publicada_en", { withTimezone: true }).notNull(),
+  texto: text("texto"),
+  tipo: text("tipo").notNull(),
+  medios: text("medios").array().notNull(),
+}, (t) => [
+  uniqueIndex("publicaciones_sociales_identidad_idx").on(t.perfilId, t.externoId),
+  index("publicaciones_sociales_fecha_idx").on(t.perfilId, t.publicadaEn.desc()),
+]);
+
+export const capturasSociales = pgTable("capturas_sociales", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  publicacionId: uuid("publicacion_id").notNull().references(() => publicacionesSociales.id),
+  corridaId: text("corrida_id").notNull(),
+  capturadaEn: timestamp("capturada_en", { withTimezone: true }).notNull(),
+  reacciones: bigint("reacciones", { mode: "number" }),
+  compartidos: bigint("compartidos", { mode: "number" }),
+  reproducciones: bigint("reproducciones", { mode: "number" }),
+  seguidores: bigint("seguidores", { mode: "number" }),
+  alcance: bigint("alcance", { mode: "number" }),
+}, (t) => [
+  uniqueIndex("capturas_sociales_corrida_idx").on(t.publicacionId, t.corridaId),
+  index("capturas_sociales_fecha_idx").on(t.publicacionId, t.capturadaEn.desc()),
+]);
+
+export const corridasSociales = pgTable("corridas_sociales", {
+  id: text("id").primaryKey(),
+  perfilId: uuid("perfil_id").notNull().references(() => perfilesSociales.id),
+  actor: text("actor").notNull(),
+  solicitadas: integer("solicitadas").notNull(),
+  importadas: integer("importadas").notNull(),
+  costoUsd: doublePrecision("costo_usd"),
+  iniciadaEn: timestamp("iniciada_en", { withTimezone: true }).notNull(),
+});

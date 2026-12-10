@@ -1,3 +1,5 @@
+import { leerPublicacionesSociales } from "@/lib/ingesta-social-servidor";
+import { plataformaPublica } from "@/lib/ingesta-social";
 import "server-only";
 
 import { leerConfiguracionIa } from "@/lib/configuracion-ia/servidor";
@@ -44,7 +46,14 @@ export async function generarIdeasDeCuentaActiva(entrada: unknown, cuentaEsperad
     reservar: (...args) => conBaseTransaccional((tx) => crearReservasIdeas(tx, cuenta.id).reservar(...args)),
     finalizar: (...args) => conBaseTransaccional((tx) => crearReservasIdeas(tx, cuenta.id).finalizar(...args)),
   }, motor, limiteDiario, (intervalo) => contextoIdeasDeCuenta(cuenta.id, intervalo, variables, solicitud.red),
-  crearRepositorioEvaluaciones(db, cuenta.id).preferenciasEditoriales)(solicitud);
+  crearRepositorioEvaluaciones(db, cuenta.id).preferenciasEditoriales,
+  async () => {
+    const plataforma = plataformaPublica.safeParse(solicitud.red?.toLowerCase()).data;
+    if (solicitud.red && !plataforma) return [];
+    return (await leerPublicacionesSociales(cuenta.id, { plataforma, limite: 4 }))
+      .map(({ plataforma, rol, publicacion }) => ({ plataforma, rol, formato: publicacion.tipo,
+        textoNoConfiable: publicacion.texto?.slice(0, 130) }));
+  })(solicitud);
 }
 
 export async function bancoIdeasDeCuentaActiva() {

@@ -1,3 +1,4 @@
+import { PanelSocial } from "../panel-social";
 import { Suspense } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -91,6 +92,7 @@ export default function AnaliticaPage({ searchParams }: { searchParams: Busqueda
     <section className="space-y-4" aria-labelledby="titulo-analitica">
       <h1 id="titulo-analitica" className="text-3xl font-bold tracking-tight text-white">Analítica de Instagram</h1>
       <NuevaCuenta />
+      <Suspense fallback={null}><PanelSocial busqueda={searchParams} /></Suspense>
       <Suspense fallback={null}><CapturaActiva /></Suspense>
       <Suspense fallback={<p className="text-sm text-zinc-400">Cargando analítica…</p>}>
         <Contenido searchParams={searchParams} />

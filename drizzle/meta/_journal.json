@@ -127,6 +127,13 @@
       "when": 1796940064371,
       "tag": "0017_pilares_por_canal",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796942102736,
+      "tag": "0018_perfiles_sociales",
+      "breakpoints": true
     }
   ]
 }

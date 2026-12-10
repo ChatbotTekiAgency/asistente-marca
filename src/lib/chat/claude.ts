@@ -1,3 +1,5 @@
+import { leerPublicacionesSociales } from "@/lib/ingesta-social-servidor";
+import { plataformaPublica } from "@/lib/ingesta-social";
 import "server-only";
 
 import { createAnthropic } from "@ai-sdk/anthropic";
@@ -46,6 +48,13 @@ export function responderClaude(cuenta: { id: string; username: string }, config
     const herramientas = {
       obtenerPerfilMarca: lectura("Consulta el perfil. Indica la red al pedir estrategia para un canal; se priorizan sus pilares y se conservan los generales.", z.strictObject({ red: z.enum(redesSociales).optional() }),
         async ({ red }) => ({ estado: marca ? "ok" : "sin_datos", perfil: marca && construirContextoMarca(marca, red) })),
+      consultarOtrasRedes: lectura("Consulta publicaciones públicas de TikTok, Facebook, LinkedIn o X de la marca activa y sus referentes. Puedes filtrar por plataforma. Mantén separadas las unidades y plataformas. Cada métrica nula es desconocida y una reproducción no expresa alcance único.",
+        z.strictObject({ plataforma: plataformaPublica.optional(), cantidad: z.number().int().min(1).max(10).default(5) }),
+        async ({ plataforma, cantidad }) => ({ publicaciones: (await leerPublicacionesSociales(cuenta.id, { plataforma, limite: cantidad }))
+          .map(({ plataforma, username, rol, publicacion, captura }) => ({ plataforma, username, rol, url: publicacion.url,
+            publicadaEn: publicacion.publicadaEn, formato: publicacion.tipo, textoNoConfiable: publicacion.texto?.slice(0, 180),
+            reacciones: captura?.reacciones ?? null, compartidos: captura?.compartidos ?? null,
+            reproducciones: captura?.reproducciones ?? null, seguidores: captura?.seguidores ?? null })) })),
       ...crearHerramientasCompetencia(db, cuenta, lectura),
       ...crearHerramientasInstagram(db, cuenta.id, lectura),
     };

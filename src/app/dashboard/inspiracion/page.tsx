@@ -1,3 +1,4 @@
+import { PanelSocial } from "../panel-social";
 import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
@@ -49,10 +50,13 @@ async function Contenido({ searchParams }: { searchParams: Busqueda }) {
   </>;
 }
 
+export const maxDuration = 180;
+
 export default function InspiracionPage({ searchParams }: { searchParams: Busqueda }) {
   return (
     <section className="space-y-4" aria-labelledby="competencia-titulo">
       <h1 id="competencia-titulo" className="text-3xl font-bold tracking-tight">Inspiración</h1>
+      <Suspense fallback={null}><PanelSocial externo busqueda={searchParams} /></Suspense>
       <Suspense fallback={<p className="text-sm text-zinc-400">Cargando cuentas…</p>}><Contenido searchParams={searchParams} /></Suspense>
     </section>
   );

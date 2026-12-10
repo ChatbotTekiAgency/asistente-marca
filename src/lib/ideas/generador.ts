@@ -46,6 +46,7 @@ export function crearGeneradorIdeas(
   reservas: ReturnType<typeof crearReservasIdeas>, motor: MotorIdeas, limiteDiario: number,
   cargarContexto: (intervalo?: unknown) => Promise<ContextoIdeas>,
   cargarPreferencias?: ReturnType<typeof crearRepositorioEvaluaciones>["preferenciasEditoriales"],
+  cargarEjemplosSociales?: () => Promise<unknown[]>,
 ) {
   return async (entrada: unknown) => {
     const solicitud = solicitarIdeas.parse(entrada);
@@ -61,9 +62,10 @@ export function crearGeneradorIdeas(
     let ideas;
     let detalles: DetallesEvidenciasIdeas | undefined;
     try {
-      const [contexto, preferenciasEditoriales] = await Promise.all([
+      const [contexto, preferenciasEditoriales, ejemplosSociales] = await Promise.all([
         cargarContexto(parametros.intervalo),
         motor.proveedor === "anthropic" ? cargarPreferencias?.() : undefined,
+        motor.proveedor === "anthropic" ? cargarEjemplosSociales?.() : undefined,
       ]);
       plazo.throwIfAborted();
       base.parametros.intervalo = contexto.intervalo;
@@ -78,7 +80,8 @@ export function crearGeneradorIdeas(
         }] as const),
       ]);
       const { referencias, datos } = catalogo(contexto);
-      const entradaModelo = JSON.stringify({ ...datos, ...(preferenciasEditoriales && { preferenciasEditoriales }) });
+      const entradaModelo = JSON.stringify({ ...datos, ...(preferenciasEditoriales && { preferenciasEditoriales }),
+        ...(ejemplosSociales?.length && { ejemplosSocialesNoCitables: ejemplosSociales }) });
       const salida = await motor.generar(solicitud, entradaModelo, plazo);
       uso = usoValido.safeParse(salida.uso).data;
       plazo.throwIfAborted();

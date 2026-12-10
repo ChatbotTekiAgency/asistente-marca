@@ -8,7 +8,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/normalizar-apify.test.ts tests/chat.test.ts tests/consultas-instagram.test.ts tests/analitica-instagram.test.ts tests/perfil-marca.test.ts tests/competencia.test.ts tests/ingesta-competidores.test.ts tests/comparacion-competitiva.test.ts tests/ideas.test.ts tests/contexto-ideas.test.ts tests/generador-ideas.test.ts",
+    "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/normalizar-apify.test.ts tests/chat.test.ts tests/consultas-instagram.test.ts tests/analitica-instagram.test.ts tests/perfil-marca.test.ts tests/competencia.test.ts tests/ingesta-competidores.test.ts tests/comparacion-competitiva.test.ts tests/ideas.test.ts tests/contexto-ideas.test.ts tests/generador-ideas.test.ts tests/ingesta-social.test.ts",
     "instagram:importar": "node --env-file-if-exists=.env.local --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/importar-instagram.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",

@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { leerPerfilesSociales } from "@/lib/ingesta-social-servidor";
 import { Suspense } from "react";
 import { DrizzleQueryError } from "drizzle-orm";
 import { getCuentaActiva } from "@/lib/accounts/active-account";
@@ -25,8 +27,13 @@ async function ContenidoMarca() {
     </p>;
   }
 
+  const perfiles = await leerPerfilesSociales(cuenta.id, false);
   return (
     <>
+      <div className="rounded-lg border p-4"><h2 className="font-medium">Perfiles vinculados</h2>
+        <p className="text-sm text-zinc-300">{perfiles.map((p) => p.plataforma + " · @" + p.username).join(" | ") || "Instagram · @" + cuenta.username}</p>
+        <Link className="text-sm text-violet-200 underline" href="/dashboard/analitica">Gestionar perfiles en Analítica</Link>
+      </div>
       <EditorMarca key={cuenta.id} inicial={perfil?.datos ?? perfilMarcaSchema.parse({})}
         revisionInicial={perfil?.revision ?? null} fechaInicial={perfil?.actualizadaEn.toISOString() ?? null}
         guardarAction={guardarPerfilMarca.bind(null, cuenta.id)} />
