@@ -25,7 +25,7 @@ Cada captura de Instagram se inicia manualmente y tiene un tope de USD 0,25 por 
 
 Engagement por seguidores = Me gusta ÷ seguidores × 100. Ambos valores deben pertenecer a la última captura de la misma publicación y los seguidores deben ser mayores que cero. Es una tasa basada en los Me gusta disponibles. El alcance representa cuentas únicas alcanzadas y solo se muestra cuando la fuente lo suministra. Las reproducciones pueden incluir repeticiones y se muestran como una métrica independiente. Un cero capturado se conserva y un dato ausente se muestra como «Sin datos».
 
-El archivo histórico propio de Apify contiene 47 publicaciones. Neon de desarrollo contiene 47 capturas propias y 139 externas: todas tienen Me gusta y ninguna tiene seguidores o alcance. Para obtener alcance hace falta una fuente autorizada de Insights de la propia cuenta. En futuras capturas públicas, la presencia de seguidores depende de lo que entregue el actor.
+El archivo histórico propio de Apify contiene 47 publicaciones. Neon de desarrollo contiene 47 capturas propias y 139 externas: todas tienen Me gusta y ninguna tiene seguidores o alcance. En producción, al aplicar 0017, había 92 capturas propias (86 con Me gusta) y 196 externas (196 con Me gusta), sin seguidores ni alcance en ninguna de ellas. Para obtener alcance hace falta una fuente autorizada de Insights de la propia cuenta. En futuras capturas públicas, la presencia de seguidores depende de lo que entregue el actor.
 
 Fuentes: [entrada del actor de Apify](https://apify.com/apify/instagram-scraper/input-schema), [metodologías de engagement](https://blog.hootsuite.com/calculate-engagement-rate/) y [definiciones de métricas](https://developer.hootsuite.com/analytics/concepts/metrics/).
 

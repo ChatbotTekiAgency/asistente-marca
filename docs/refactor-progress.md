@@ -214,14 +214,14 @@ Implementa los cambios de manera progresiva y actualiza el checklist de seguimie
 
 Investiga cómo podemos obtener o calcular las métricas de **Engagement** y **Alcance** utilizando los datos que actualmente tenemos disponibles.
 
-- [ ] Revisar los datos originales obtenidos mediante Apify.
-- [ ] Revisar los datos almacenados en Neon.
-- [ ] Identificar qué variables pueden utilizarse para calcular cada métrica.
-- [ ] Investigar las fórmulas y metodologías aplicables.
-- [ ] Determinar si es posible obtener valores reales o estimaciones estadísticamente justificables.
-- [ ] Implementar los cálculos que sean técnicamente viables.
-- [ ] Centralizar las fórmulas para garantizar su consistencia en toda la aplicación.
-- [ ] Documentar las fórmulas, las fuentes de información y sus limitaciones.
+- [x] Revisar los datos originales obtenidos mediante Apify.
+- [x] Revisar los datos almacenados en Neon.
+- [x] Identificar qué variables pueden utilizarse para calcular cada métrica.
+- [x] Investigar las fórmulas y metodologías aplicables.
+- [x] Determinar si es posible obtener valores reales o estimaciones estadísticamente justificables.
+- [x] Implementar los cálculos que sean técnicamente viables.
+- [x] Centralizar las fórmulas para garantizar su consistencia en toda la aplicación.
+- [x] Documentar las fórmulas, las fuentes de información y sus limitaciones.
 
 No inventes datos ni utilices fórmulas arbitrarias. Tampoco presentes una estimación como si fuera un valor real.
 
@@ -242,23 +242,23 @@ Actualmente, la sección «Panel» contiene las funcionalidades de registro de c
 
 Quiero trasladar estas funcionalidades a la sección de Analítica.
 
-- [ ] Trasladar la funcionalidad de agregar cuentas de Instagram a Analítica.
-- [ ] Trasladar la funcionalidad de importar publicaciones a Analítica.
-- [ ] Mantener exactamente el mismo comportamiento funcional.
-- [ ] Conservar las validaciones, restricciones, límites de consumo y manejo de errores existentes.
-- [ ] Conservar la integración actual con Apify.
-- [ ] Integrar estas funcionalidades de manera coherente con el diseño de Analítica.
-- [ ] Verificar que funcionen correctamente con la cuenta activa.
+- [x] Trasladar la funcionalidad de agregar cuentas de Instagram a Analítica.
+- [x] Trasladar la funcionalidad de importar publicaciones a Analítica.
+- [x] Mantener exactamente el mismo comportamiento funcional.
+- [x] Conservar las validaciones, restricciones, límites de consumo y manejo de errores existentes.
+- [x] Conservar la integración actual con Apify.
+- [x] Integrar estas funcionalidades de manera coherente con el diseño de Analítica.
+- [x] Verificar que funcionen correctamente con la cuenta activa.
 
 No reconstruyas estas funcionalidades innecesariamente. Reutiliza los componentes, servicios y lógica de negocio existentes.
 
 Una vez trasladadas y verificadas:
 
-- [ ] Eliminar la sección Panel.
-- [ ] Eliminar su entrada del menú de navegación.
-- [ ] Eliminar su página, ruta y componentes que hayan quedado obsoletos.
-- [ ] Actualizar las redirecciones que dependan de esta sección.
-- [ ] Eliminar las referencias residuales en el código y la documentación.
+- [x] Eliminar la sección Panel.
+- [x] Eliminar su entrada del menú de navegación.
+- [x] Eliminar su página, ruta y componentes que hayan quedado obsoletos.
+- [x] Actualizar las redirecciones que dependan de esta sección.
+- [x] Eliminar las referencias residuales en el código y la documentación.
 
 La eliminación del Panel no debe implicar la pérdida de ninguna de las funcionalidades trasladadas.
 
@@ -274,14 +274,14 @@ Cuentas utilizadas para realizar análisis competitivos, comparaciones, benchmar
 
 Cuentas utilizadas como referentes creativos, estratégicos, comerciales y comunicativos.
 
-- [ ] Crear una separación visual clara entre ambas subsecciones.
-- [ ] Mostrar las cuentas correspondientes a cada clasificación.
-- [ ] Permitir agregar cuentas desde ambas subsecciones.
-- [ ] Asignar automáticamente la clasificación correspondiente según la subsección desde la que se registre la cuenta.
-- [ ] Permitir cambiar posteriormente la clasificación de una cuenta.
-- [ ] Mantener las mismas funcionalidades de importación, consulta y análisis en ambas subsecciones.
-- [ ] Mantener eliminado el límite máximo de cinco cuentas.
-- [ ] Garantizar que el chat pueda distinguir entre competidores y referentes de inspiración.
+- [x] Crear una separación visual clara entre ambas subsecciones.
+- [x] Mostrar las cuentas correspondientes a cada clasificación.
+- [x] Permitir agregar cuentas desde ambas subsecciones.
+- [x] Asignar automáticamente la clasificación correspondiente según la subsección desde la que se registre la cuenta.
+- [x] Permitir cambiar posteriormente la clasificación de una cuenta.
+- [x] Mantener las mismas funcionalidades de importación, consulta y análisis en ambas subsecciones.
+- [x] Mantener eliminado el límite máximo de cinco cuentas.
+- [x] Garantizar que el chat pueda distinguir entre competidores y referentes de inspiración.
 
 Ambas subsecciones deben compartir la misma infraestructura y lógica de negocio. No dupliques servicios, modelos ni componentes innecesariamente.
 
@@ -296,12 +296,12 @@ El orden definitivo de las secciones principales debe ser:
 5. Marca.
 6. Configuración.
 
-- [ ] Actualizar el menú de navegación.
-- [ ] Respetar exactamente el orden indicado.
-- [ ] Establecer Chat como sección predeterminada al ingresar a la aplicación.
-- [ ] Actualizar las redirecciones y rutas correspondientes.
-- [ ] Verificar la navegación tanto en escritorio como en dispositivos móviles.
-- [ ] Mantener la consistencia visual de los iconos y estados activos.
+- [x] Actualizar el menú de navegación.
+- [x] Respetar exactamente el orden indicado.
+- [x] Establecer Chat como sección predeterminada al ingresar a la aplicación.
+- [x] Actualizar las redirecciones y rutas correspondientes.
+- [x] Verificar la navegación tanto en escritorio como en dispositivos móviles.
+- [x] Mantener la consistencia visual de los iconos y estados activos.
 
 No deben aparecer las secciones eliminadas anteriormente: Panel, Tendencias y Enriquecimiento.
 
@@ -340,16 +340,16 @@ Estos son ejemplos orientativos, no comportamientos predeterminados que deban im
 
 ### Implementación
 
-- [ ] Mantener el nombre «Pilares».
-- [ ] Adaptar el modelo de datos existente.
-- [ ] Permitir asociar pilares a una o varias redes sociales.
-- [ ] Permitir definir múltiples pilares para una misma plataforma.
-- [ ] Adaptar los formularios de creación y edición.
-- [ ] Adaptar la presentación de los pilares.
-- [ ] Conservar la información existente mediante una migración compatible.
-- [ ] Actualizar las herramientas del chat que consultan el perfil de marca.
-- [ ] Integrar los pilares con la generación de ideas y contenido.
-- [ ] Garantizar que la IA tenga en cuenta el comportamiento específico de la marca según la red social para la que se solicita contenido.
+- [x] Mantener el nombre «Pilares».
+- [x] Adaptar el modelo de datos existente.
+- [x] Permitir asociar pilares a una o varias redes sociales.
+- [x] Permitir definir múltiples pilares para una misma plataforma.
+- [x] Adaptar los formularios de creación y edición.
+- [x] Adaptar la presentación de los pilares.
+- [x] Conservar la información existente mediante una migración compatible.
+- [x] Actualizar las herramientas del chat que consultan el perfil de marca.
+- [x] Integrar los pilares con la generación de ideas y contenido.
+- [x] Garantizar que la IA tenga en cuenta el comportamiento específico de la marca según la red social para la que se solicita contenido.
 
 Esta modificación no implica integrar las APIs de todas estas redes sociales. Por ahora, se trata de incorporar su contexto comercial y estratégico al perfil de marca y a las funcionalidades de IA.
 
@@ -357,15 +357,15 @@ Esta modificación no implica integrar las APIs de todas estas redes sociales. P
 
 Realiza todos los cambios necesarios en la base de datos.
 
-- [ ] Revisar los esquemas actuales de Drizzle ORM.
-- [ ] Actualizar tablas, campos, relaciones y validaciones.
-- [ ] Generar las migraciones correspondientes.
-- [ ] Verificar que las migraciones sean compatibles con los datos existentes.
-- [ ] Ejecutar las migraciones en Neon Dev.
-- [ ] Comprobar la integridad de los datos.
-- [ ] Verificar el funcionamiento de la aplicación contra la base de datos de desarrollo.
-- [ ] Aplicar las migraciones verificadas y no destructivas en Neon Main, correspondiente a producción.
-- [ ] Comprobar el estado final de la base de datos productiva.
+- [x] Revisar los esquemas actuales de Drizzle ORM.
+- [x] Actualizar tablas, campos, relaciones y validaciones.
+- [x] Generar las migraciones correspondientes.
+- [x] Verificar que las migraciones sean compatibles con los datos existentes.
+- [x] Ejecutar las migraciones en Neon Dev.
+- [x] Comprobar la integridad de los datos.
+- [x] Verificar el funcionamiento de la aplicación contra la base de datos de desarrollo.
+- [x] Aplicar las migraciones verificadas y no destructivas en Neon Main, correspondiente a producción.
+- [x] Comprobar el estado final de la base de datos productiva.
 
 No modificar migraciones históricas que ya hayan sido aplicadas. No eliminar información existente sin justificación y autorización explícita.
 
@@ -373,38 +373,38 @@ No modificar migraciones históricas que ya hayan sido aplicadas. No eliminar in
 
 No quiero que los cambios se queden únicamente en el entorno local. El objetivo es que todas las modificaciones queden implementadas, desplegadas y funcionando correctamente en producción.
 
-- [ ] Ejecutar las comprobaciones de TypeScript.
-- [ ] Ejecutar el linter.
-- [ ] Ejecutar las pruebas automatizadas disponibles.
-- [ ] Ejecutar el build de producción.
-- [ ] Verificar las variables de entorno.
-- [ ] Verificar la integración con Neon.
-- [ ] Verificar la integración con Apify sin generar consumos innecesarios.
-- [ ] Verificar la integración con Anthropic.
-- [ ] Verificar los controles de acceso y seguridad.
-- [ ] Verificar el pipeline de GitHub Actions.
-- [ ] Realizar los commits correspondientes.
-- [ ] Subir los cambios al repositorio.
-- [ ] Realizar el despliegue en Vercel.
-- [ ] Verificar que el despliegue de producción finalice correctamente.
-- [ ] Comprobar el endpoint de health check.
+- [x] Ejecutar las comprobaciones de TypeScript.
+- [x] Ejecutar el linter.
+- [x] Ejecutar las pruebas automatizadas disponibles.
+- [x] Ejecutar el build de producción.
+- [x] Verificar las variables de entorno.
+- [x] Verificar la integración con Neon.
+- [x] Verificar la integración con Apify sin generar consumos innecesarios.
+- [x] Verificar la integración con Anthropic.
+- [x] Verificar los controles de acceso y seguridad.
+- [x] Verificar el pipeline de GitHub Actions.
+- [x] Realizar los commits correspondientes.
+- [x] Subir los cambios al repositorio.
+- [x] Realizar el despliegue en Vercel.
+- [x] Verificar que el despliegue de producción finalice correctamente.
+- [x] Comprobar el endpoint de health check.
 - [ ] Revisar los errores registrados en Sentry.
 
 ### Pruebas funcionales en producción
 
-- [ ] Acceso a la aplicación.
-- [ ] Selección de cuentas.
-- [ ] Registro de cuentas desde Analítica.
-- [ ] Importación de publicaciones desde Analítica.
-- [ ] Visualización de Engagement y Alcance.
-- [ ] Registro de competidores.
-- [ ] Registro de referentes de inspiración.
-- [ ] Registro de más de cinco cuentas.
-- [ ] Creación y edición de pilares por red social.
-- [ ] Funcionamiento del chat.
-- [ ] Generación de ideas y contenido.
-- [ ] Navegación entre todas las secciones.
-- [ ] Ausencia de referencias a funcionalidades eliminadas.
+- [x] Acceso a la aplicación.
+- [x] Selección de cuentas.
+- [x] Registro de cuentas desde Analítica.
+- [x] Importación de publicaciones desde Analítica.
+- [x] Visualización de Engagement y Alcance.
+- [x] Registro de competidores.
+- [x] Registro de referentes de inspiración.
+- [x] Registro de más de cinco cuentas.
+- [x] Creación y edición de pilares por red social.
+- [x] Funcionamiento del chat.
+- [x] Generación de ideas y contenido.
+- [x] Navegación entre todas las secciones.
+- [x] Ausencia de referencias a funcionalidades eliminadas.
 
 Si alguna acción requiere credenciales, permisos, autorizaciones o accesos que no tienes, indícame exactamente qué debo hacer. No marques como completado un despliegue o una prueba que no hayas podido verificar.
 
@@ -436,3 +436,22 @@ No te limites a generar un plan de implementación. Ejecuta los cambios, realiza
 - [x] Navegación y traslados implementados; rankings basados en Me gusta y pilares editables por canal.
 - [x] Migración 0017 aplicada en Neon de desarrollo. Historial 18/18 y huellas históricas idénticas antes y después.
 - [x] TypeScript y 33 pruebas locales aprobados. Las pruebas cubren el cálculo, aislamiento, ingesta, registro sin límite de cinco y operaciones de Marca, Chat e Ideas con transporte de prueba.
+
+### Resultado de entrega del 10 de diciembre de 2026
+
+| Comprobación | Resultado |
+| --- | --- |
+| Base de producción | Migración 0017 aplicada, historial Drizzle 18/18 y huellas históricas conservadas. Al migrar había 92 capturas propias y 196 externas. Correspondían 86 y 196 con Me gusta, respectivamente. Sin seguidores ni alcance en ninguna captura auditada. |
+| Base de desarrollo | Migración 0017 aplicada, historial Drizzle 18/18 y huellas conservadas. Analítica, Inspiración, Ideas y Marca respondieron HTTP 200 con la cuenta seleccionada. |
+| CI/CD | [GitHub Actions aprobó lint, TypeScript, pruebas y compilación para 799e833](https://github.com/ChatbotTekiAgency/asistente-marca/actions/runs/48658769084). |
+| Vercel | [Compilación lista y promovida a producción](https://vercel.com/teki-agency1/asistente-marca/8nsoJX3bGMRN88eWT85D1QWxFgoY). El inventario de Production y las pruebas del sitio confirman la configuración activa de Neon, acceso, Anthropic y Apify. |
+| Sitio público | [Health check HTTP 200 con la base conectada](https://asistente-marca.vercel.app/api/health). Una ruta privada sin sesión redirigió a /acceso y el inicio de sesión inválido devolvió 401. |
+| Navegación | Verificada a 1440 y 390 px. Chat abre al iniciar, las seis secciones muestran el estado activo y las pestañas de Inspiración cambian de clasificación. |
+| Analítica | Registro de cuenta y selección automática verificados. Captura manual real de una publicación de @tekiagencia con una actualización y cero rechazos. Cantidad inicial de 50, rango de 1 a 100 y tope de USD 0,25. |
+| Inspiración y Marca | En la cuenta de prueba se guardaron seis registros, tres en cada clasificación, y se reclasificó uno. Se creó y editó un pilar para LinkedIn e Instagram. |
+| Chat e Ideas | Claude respondió usando el resumen de Instagram. Se confirmaron dos generaciones individuales de prueba para LinkedIn y su persistencia en el banco. La segunda mostró un costo estimado de USD 0,00108. |
+| Sentry | El build subió los mapas de código fuente. La API de incidencias devolvió HTTP 403 con la credencial disponible. Pendiente revisar Issues con una cuenta con lectura para el proyecto. |
+
+Las comprobaciones de escritura conservaron la cuenta de verificación, sus referentes, el pilar y los resultados de Chat e Ideas. La captura de @tekiagencia añadió una instantánea de métricas a su historial.
+
+Los archivos principales modificados fueron las rutas de Analítica, Inspiración, Marca, Chat e Ideas, la validación y el contexto de marca, las consultas de Instagram, el script de auditoría y el README. Se añadió la migración 0017 y se eliminó el componente de publicaciones del Panel. El índice /dashboard redirige a Chat para conservar accesos guardados. El [diff de entrega](https://github.com/ChatbotTekiAgency/asistente-marca/commit/799e833) enumera los archivos creados, modificados y eliminados.
