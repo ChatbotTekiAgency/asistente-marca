@@ -455,3 +455,23 @@ No te limites a generar un plan de implementación. Ejecuta los cambios, realiza
 Las comprobaciones de escritura conservaron la cuenta de verificación, sus referentes, el pilar y los resultados de Chat e Ideas. La captura de @tekiagencia añadió una instantánea de métricas a su historial.
 
 Los archivos principales modificados fueron las rutas de Analítica, Inspiración, Marca, Chat e Ideas, la validación y el contexto de marca, las consultas de Instagram, el script de auditoría y el README. Se añadió la migración 0017 y se eliminó el componente de publicaciones del Panel. El índice /dashboard redirige a Chat para conservar accesos guardados. El [diff de entrega](https://github.com/ChatbotTekiAgency/asistente-marca/commit/799e833) enumera los archivos creados, modificados y eliminados.
+
+## Tercera fase
+
+- [x] Consulta de seguidores de Instagram conectada a la captura manual. Se conserva el tope total de USD 0,25. La API de publicaciones ocupa hasta USD 0,20 y la consulta del perfil hasta USD 0,05.
+- [x] Lint, TypeScript y 33 pruebas locales aprobados para el cambio de Instagram.
+- [x] Captura y visualización verificadas en producción. Una captura de @tekiagencia actualizó una publicación y mostró 15,84 % de engagement; alcance «No disponible».
+- [ ] Adaptadores, modelo multicanal, módulos de la aplicación y migraciones.
+- [ ] Validación multicanal con MundoYamaha.
+
+### Actores identificados
+
+Los precios publicados son tarifas desde la cifra indicada. El plan de Apify, los eventos y los complementos pueden modificar el costo real.
+
+| Plataforma | Actor y entrada | Datos públicos y límites |
+| --- | --- | --- |
+| Instagram | [Instagram Scraper de Apify](https://apify.com/apify/instagram-scraper/input-schema). `directUrls`, `resultsType=posts` o `details`. | Publicaciones, Me gusta y reproducciones cuando se exponen, y seguidores en el detalle. Alcance por publicación requiere Insights autorizado. |
+| Facebook | [Facebook Posts Scraper de Apify](https://apify.com/apify/facebook-posts-scraper/input-schema). `startUrls` y `resultsLimit=5`. | Solo páginas públicas según el esquema de entrada. Fecha, texto, URL, reacciones, compartidos y referencias de medios. Tarifa anunciada desde USD 2 por 1.000 publicaciones (USD 0,01 por cinco a esa tarifa). |
+| TikTok | [TikTok Scraper de Clockworks](https://apify.com/clockworks/tiktok-scraper/input-schema). `profiles`, `resultsPerPage=5`, orden reciente. | Fecha, URL, texto, reproducciones, Me gusta, compartidos y seguidores cuando se incluyan en los metadatos del autor. Tarifa anunciada desde USD 1,70 por 1.000 resultados (USD 0,0085 por cinco a esa tarifa). Los complementos de descarga pueden generar cargos propios. |
+| LinkedIn | [LinkedIn Company Posts Scraper de Automatic](https://apify.com/automatic/linkedin-company-posts-scraper). | Candidato de la comunidad para páginas empresariales públicas, con fecha, contenido, reacciones y referencias de medios. Anuncia uso sin cookies de LinkedIn y desde USD 3 por 1.000 publicaciones. Sin corrida de producción. |
+| X | [Tweet Scraper de ApiDojo](https://apify.com/apidojo/tweet-scraper/input-schema). `twitterHandles`, `maxItems` y `sort=Latest`. | Candidato de la comunidad para publicaciones públicas. Requiere validar cobertura, formato y costo efectivo con el plan de Apify antes de activarlo. Sin corrida de producción. |

@@ -5,7 +5,7 @@ import { z } from "zod";
 import { db } from "@/db";
 import { cuentas } from "@/db/schema";
 import { env } from "@/env";
-import { crearClienteApify, iniciarInstagram, leerDatasetInstagram, TIMEOUT_ACTOR_SECS } from "./apify-cliente";
+import { consultarSeguidoresInstagram, crearClienteApify, iniciarInstagram, leerDatasetInstagram, TIMEOUT_ACTOR_SECS } from "./apify-cliente";
 import type { ProveedorDatos } from "./proveedor-datos";
 import { MAX_RESULTADOS_APIFY } from "../inspiracion/contrato-ingesta";
 
@@ -36,7 +36,12 @@ export const proveedorApify: ProveedorDatos = {
     try {
       const cliente = crearClienteApify(env.APIFY_TOKEN, TIMEOUT_HTTP_SECS);
       estadoConfirmado = false;
-      const inicio = await iniciarInstagram(cliente, reserva.username, resultados, maxUsd);
+      const centavos = Math.round((maxUsd ?? 0.25) * 100);
+      const topePerfil = centavos >= 2 ? Math.min(5, centavos - 1) : 0;
+      const inicio = await iniciarInstagram(cliente, reserva.username, resultados, (centavos - topePerfil) / 100);
+      const seguidores = topePerfil
+        ? consultarSeguidoresInstagram(cliente, reserva.username, topePerfil / 100).catch(() => null)
+        : Promise.resolve(null);
 
       const corrida = await cliente.run(inicio.id).waitForFinish({ waitSecs: TIMEOUT_ACTOR_SECS + 15 });
       estadoConfirmado = ["SUCCEEDED", "FAILED", "ABORTED", "TIMED-OUT"].includes(corrida.status);
@@ -44,7 +49,10 @@ export const proveedorApify: ProveedorDatos = {
         throw new Error("El actor no terminó correctamente.");
       }
       const items = await leerDatasetInstagram(cliente, corrida.defaultDatasetId, resultados);
-      return { idEjecucion: corrida.id, registros: items };
+      const total = await seguidores;
+      return { idEjecucion: corrida.id, registros: items.map((item) => ({
+        ...item, ownerFollowersCount: total ?? item.ownerFollowersCount, alcance: null, reach: null,
+      })) };
     } catch {
       throw new Error("No se pudo completar la ejecución o recuperar el dataset de Apify. Revisa el historial del actor.");
     } finally {
