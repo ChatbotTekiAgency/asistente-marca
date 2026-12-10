@@ -3,6 +3,7 @@ import { SelectorRedSocial } from "../selector-red-social";
 import { ComparacionSocial } from "./comparacion-social";
 import { nombrePlataforma, plataformaPublica } from "@/lib/ingesta-social";
 import { PanelSocial } from "../panel-social";
+import { InformeSocial } from "../informe-social";
 import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
@@ -43,13 +44,18 @@ async function Contenido({ searchParams }: { searchParams: Busqueda }) {
   const pagina = typeof entradaPagina === "string" && /^[1-9]\d{0,4}$/.test(entradaPagina) ? Number(entradaPagina) : 1;
   const seleccionado = id.success ? registros.find((rival) => rival.id === id.data) : undefined;
   if (seleccionado) {
-    const resumen = await crearIngestasCompetidor(db, cuenta.id, seleccionado.id).consultar(pagina).catch(() => null);
+    const ingestas = crearIngestasCompetidor(db, cuenta.id, seleccionado.id);
+    const [resumen, muestra] = plataformaPublica.safeParse(parametros.red).success ? [null, []] : await Promise.all([
+      ingestas.consultar(pagina).catch(() => null), ingestas.muestraAnalitica(),
+    ]);
     return <>
       <Link href="/dashboard/inspiracion" className="text-sm text-violet-200 hover:underline">Volver a Inspiración</Link>
-      <PanelSocial marcaExterna={seleccionado} busqueda={searchParams} instagram={resumen ? <PanelIngesta key={seleccionado.id} competidor={seleccionado} resumen={resumen} pagina={pagina}
+      <PanelSocial marcaExterna={seleccionado} busqueda={searchParams} instagram={resumen ? <>
+        <InformeSocial nombre={"Instagram · @" + seleccionado.username} etiquetaReacciones="Me gusta" muestra={muestra} />
+        <PanelIngesta key={seleccionado.id} competidor={seleccionado} resumen={resumen} pagina={pagina}
         configurar={configuracionApifyCompetidores()}
         importarAction={importarArchivoCompetidor.bind(null, cuenta.id, seleccionado.id)}
-        apifyAction={operarApifyCompetidor.bind(null, cuenta.id, seleccionado.id)} />
+        apifyAction={operarApifyCompetidor.bind(null, cuenta.id, seleccionado.id)} /></>
         : <p role="alert" className="text-sm text-red-300">No se pudo cargar la ingesta. Recarga para reintentar.</p>} />
     </>;
   }

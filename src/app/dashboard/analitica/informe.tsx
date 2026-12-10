@@ -5,7 +5,7 @@ import { ArrowUpRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { PUBLICACIONES_POR_PAGINA, type InformeInstagram, type PublicacionAnalitica } from "@/lib/instagram/analitica";
-import type { FiltrosAnalitica } from "@/lib/instagram/filtros-analitica";
+import { formatosInstagram, type FiltrosAnalitica } from "@/lib/instagram/filtros-analitica";
 import { Distribucion, PublicacionesPorMes } from "./graficos";
 import { fechaPublicacion, formatos, numero, periodo } from "./presentacion";
 
@@ -105,7 +105,8 @@ export function PanelAnalitica({ informe, filtros }: { informe: InformeInstagram
         <div><dt className="text-zinc-400">Última publicación</dt><dd>{fechaPublicacion(resumen.ultimaPublicacion)}</dd></div>
       </dl>
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
-        <Bloque titulo="Distribución por formato"><Distribucion datos={porFormato} /></Bloque>
+        <Bloque titulo="Distribución por formato"><Distribucion series={formatosInstagram.map((tipo) => ({ nombre: formatos[tipo].nombre,
+          cantidad: porFormato.find((fila) => fila.tipo === tipo)?.publicaciones ?? 0, fill: formatos[tipo].color }))} /></Bloque>
         <Bloque titulo="Publicaciones por mes"
           detalle="Cada publicación se agrupa por su fecha de publicación. Los Me gusta corresponden a su última captura disponible.">
           <PublicacionesPorMes datos={meses} />

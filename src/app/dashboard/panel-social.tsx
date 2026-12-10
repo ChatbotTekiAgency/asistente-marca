@@ -2,11 +2,12 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { z } from "zod";
 import { getCuentaActiva } from "@/lib/accounts/active-account";
-import { configuracionSocial, leerPerfilesSociales, leerPublicacionesSociales } from "@/lib/ingesta-social-servidor";
+import { configuracionSocial, leerMuestraAnaliticaSocial, leerPerfilesSociales, leerPublicacionesSociales } from "@/lib/ingesta-social-servidor";
 import { nombrePlataforma, plataformaPublica } from "@/lib/ingesta-social";
 import { calcularEngagement } from "@/lib/instagram/engagement";
 import { gestionarPerfilSocial } from "./acciones-sociales";
 import { FormularioSocial } from "./formulario-social";
+import { InformeSocial } from "./informe-social";
 import { SelectorRedSocial } from "./selector-red-social";
 
 const fecha = new Intl.DateTimeFormat("es-CO", { dateStyle: "short", timeZone: "America/Bogota" });
@@ -34,9 +35,11 @@ export async function PanelSocial({ marcaExterna, busqueda, instagram }: {
   const ruta = externo ? "/dashboard/inspiracion" : "/dashboard/analitica";
   const visibles = perfiles.filter((dato) => dato.plataforma === red && (!marcaExterna || dato.competidorId === marcaExterna.id));
   const perfil = visibles.find((dato) => dato.id === perfilSolicitado)?.id ?? visibles[0]?.id;
-  const filas = plataforma && perfil
-    ? await leerPublicacionesSociales(cuenta.id, { plataforma, perfil, externo, desde, hasta, tipo, competidorId: marcaExterna?.id })
-    : [];
+  const filtros = { plataforma, externo, desde, hasta, tipo, competidorId: marcaExterna?.id };
+  const [filas, muestra] = plataforma && perfil
+    ? await Promise.all([leerPublicacionesSociales(cuenta.id, { ...filtros, perfil }),
+      leerMuestraAnaliticaSocial(cuenta.id, { ...filtros, perfil })])
+    : [[], []];
   const pendientes = perfiles.flatMap((dato) => dato.plataforma === red && dato.plataforma !== "instagram" && !dato.competidorId
     ? [{ id: dato.id, etiqueta: nombrePlataforma[dato.plataforma] + " · @" + dato.username }] : []);
   const enlace = (query: Record<string, string> = {}) => {
@@ -90,26 +93,11 @@ export async function PanelSocial({ marcaExterna, busqueda, instagram }: {
       </select></label>
       <button className="rounded border p-2">Filtrar perfiles sociales</button>
     </form>}
-    {externo && plataforma && filas.length > 0 && (
-      <div className="rounded-md border p-3">
-        <h3 className="font-medium">Comparación de reacciones · {nombrePlataforma[plataforma]}</h3>
-        <p className="text-sm text-zinc-400">Mediana por perfil en la selección visible. Los registros sin reacciones informadas cuentan solo para la cobertura.</p>
-        <ul className="mt-2 space-y-1 text-sm">
-          {[...new Set(filas.map(({ username }) => username))].map((username) => {
-            const grupo = filas.filter((fila) => fila.username === username);
-            const valores = grupo.flatMap(({ captura }) => captura?.reacciones == null ? [] : [captura.reacciones])
-              .sort((a, b) => a - b);
-            const medio = Math.floor(valores.length / 2);
-            const mediana = valores.length === 0 ? null
-              : valores.length % 2 === 1 ? valores[medio] : (valores[medio - 1] + valores[medio]) / 2;
-            return <li key={username}>@{username} · {mediana === null ? "Sin datos" : numero.format(mediana)}
-              {" · "}{valores.length}/{grupo.length} publicaciones con datos</li>;
-          })}
-        </ul>
-      </div>
-    )}
+    {plataforma && perfil && <InformeSocial nombre={nombrePlataforma[plataforma] + " · @" + (visibles.find((dato) => dato.id === perfil)?.username ?? "")}
+      etiquetaReacciones={metricas[0].etiqueta} muestra={muestra} />}
     {plataforma && perfil && filas.length === 0 && <p className="text-sm text-zinc-400">El perfil seleccionado tiene cero publicaciones para estos filtros.</p>}
     {filas.length > 0 && <div className="overflow-auto">
+      {muestra.length > filas.length && <p className="text-sm text-zinc-400">La tabla muestra las {filas.length} publicaciones más recientes de {muestra.length} en la selección.</p>}
       <table className="w-full text-left text-sm"><thead><tr>
         {["Publicación", "Perfil", "Fecha", "Formato", ...metricasVisibles.map(({ etiqueta }) => etiqueta), ...(mostrarEngagement ? ["Engagement"] : [])]
           .map((campo) => <th key={campo} className="p-2 font-medium">{campo}</th>)}

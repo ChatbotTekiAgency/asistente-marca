@@ -15,6 +15,15 @@ export function crearIngestasCompetidor<T extends PgQueryResultHKT>(db: PgDataba
   const enCurso = and(filtroIngestas, inArray(ingestas.estado, pendientes));
 
   return {
+    async muestraAnalitica() {
+      const ultima = db.select({ reacciones: metricas.likes, reproducciones: metricas.reproducciones, seguidores: metricas.seguidores })
+        .from(metricas).where(eq(metricas.postId, posts.id))
+        .orderBy(desc(metricas.capturadaEn), desc(metricas.id)).limit(1).as("ultima_analitica");
+      return db.select({ publicadaEn: posts.publicadaEn, tipo: posts.tipo, reacciones: ultima.reacciones,
+        compartidos: sql<null>`null`, reproducciones: ultima.reproducciones, seguidores: ultima.seguidores })
+        .from(posts).leftJoinLateral(ultima, sql`true`).where(filtroPosts);
+    },
+
     async consultar(pagina = 1) {
       const ultima = db.select({ likes: metricas.likes, comentarios: metricas.comentarios, reproducciones: metricas.reproducciones })
         .from(metricas).where(eq(metricas.postId, posts.id)).orderBy(desc(metricas.capturadaEn), desc(metricas.id)).limit(1).as("ultima");

@@ -30,12 +30,30 @@ export async function leerPerfilesSociales(cuentaId: string, externo: boolean, c
     .orderBy(perfilesSociales.plataforma, perfilesSociales.username);
 }
 
-export async function leerPublicacionesSociales(cuentaId: string, filtros: {
+type FiltrosSociales = {
   plataforma?: PlataformaPublica; perfil?: string; competidorId?: string; externo?: boolean; limite?: number; desde?: string; hasta?: string; tipo?: string;
-} = {}) {
-  const captura = db.select().from(capturasSociales)
+};
+
+function alcancePublicaciones(cuentaId: string, filtros: FiltrosSociales) {
+  return and(eq(perfilesSociales.cuentaId, cuentaId),
+      inArray(perfilesSociales.rol, filtros.externo === undefined ? ["propio","competidor","referente"]
+        : filtros.externo ? ["competidor","referente"] : ["propio"]),
+      filtros.plataforma ? eq(perfilesSociales.plataforma, filtros.plataforma) : undefined,
+      filtros.competidorId ? eq(perfilesSociales.competidorId, filtros.competidorId) : undefined,
+      filtros.perfil ? eq(perfilesSociales.id, filtros.perfil) : undefined,
+      filtros.tipo ? eq(publicacionesSociales.tipo, filtros.tipo) : undefined,
+      filtros.desde ? gte(publicacionesSociales.publicadaEn, new Date(filtros.desde + "T05:00:00Z")) : undefined,
+      filtros.hasta ? lt(publicacionesSociales.publicadaEn, new Date(Date.parse(filtros.hasta + "T05:00:00Z") + 86_400_000)) : undefined);
+}
+
+function ultimaCapturaSocial() {
+  return db.select().from(capturasSociales)
     .where(eq(capturasSociales.publicacionId, publicacionesSociales.id))
     .orderBy(desc(capturasSociales.capturadaEn), desc(capturasSociales.id)).limit(1).as("ultima_social");
+}
+
+export async function leerPublicacionesSociales(cuentaId: string, filtros: FiltrosSociales = {}) {
+  const captura = ultimaCapturaSocial();
   return db.select({
     publicacion: publicacionesSociales, plataforma: perfilesSociales.plataforma,
     username: perfilesSociales.username, rol: sql<"propio" | "competidor" | "referente">`coalesce(${competidores.tipo}, ${perfilesSociales.rol})`,
@@ -46,16 +64,17 @@ export async function leerPublicacionesSociales(cuentaId: string, filtros: {
     .innerJoin(perfilesSociales, eq(perfilesSociales.id, publicacionesSociales.perfilId))
     .leftJoin(competidores, eq(competidores.id, perfilesSociales.competidorId))
     .leftJoinLateral(captura, sql`true`)
-    .where(and(eq(perfilesSociales.cuentaId, cuentaId),
-      inArray(perfilesSociales.rol, filtros.externo === undefined ? ["propio","competidor","referente"]
-        : filtros.externo ? ["competidor","referente"] : ["propio"]),
-      filtros.plataforma ? eq(perfilesSociales.plataforma, filtros.plataforma) : undefined,
-      filtros.competidorId ? eq(perfilesSociales.competidorId, filtros.competidorId) : undefined,
-      filtros.perfil ? eq(perfilesSociales.id, filtros.perfil) : undefined,
-      filtros.tipo ? eq(publicacionesSociales.tipo, filtros.tipo) : undefined,
-      filtros.desde ? gte(publicacionesSociales.publicadaEn, new Date(filtros.desde + "T05:00:00Z")) : undefined,
-      filtros.hasta ? lt(publicacionesSociales.publicadaEn, new Date(Date.parse(filtros.hasta + "T05:00:00Z") + 86_400_000)) : undefined))
+    .where(alcancePublicaciones(cuentaId, filtros))
     .orderBy(desc(publicacionesSociales.publicadaEn), desc(publicacionesSociales.id)).limit(filtros.limite ?? 100);
+}
+
+export async function leerMuestraAnaliticaSocial(cuentaId: string, filtros: FiltrosSociales & { perfil: string }) {
+  const captura = ultimaCapturaSocial();
+  return db.select({ publicadaEn: publicacionesSociales.publicadaEn, tipo: publicacionesSociales.tipo,
+    reacciones: captura.reacciones, compartidos: captura.compartidos, reproducciones: captura.reproducciones,
+    seguidores: captura.seguidores }).from(publicacionesSociales)
+    .innerJoin(perfilesSociales, eq(perfilesSociales.id, publicacionesSociales.perfilId))
+    .leftJoinLateral(captura, sql`true`).where(alcancePublicaciones(cuentaId, filtros));
 }
 
 export async function capturarPerfilSocial(cuentaId: string, perfilId: string, cantidad: number, competidorId: string | null) {

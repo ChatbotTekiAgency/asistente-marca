@@ -1,3 +1,4 @@
+import { resumirPerfilSocial } from "../src/lib/analitica-social.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { normalizarPublicacion, perfilPublico } from "../src/lib/ingesta-social.ts";
@@ -31,4 +32,20 @@ test("usa la compañía autora y los campos publicados del adaptador de LinkedIn
     engagement: { likes: 1, comments: 12, shares: null } };
   assert.equal(normalizarPublicacion("linkedin", "apify", base)?.reacciones, 1);
   assert.equal(normalizarPublicacion("linkedin", "otra", base), null);
+});
+
+test("resume toda la selección por mes de Bogotá y distingue ceros de datos ausentes", () => {
+  const numeros = { compartidos: null, reproducciones: null, seguidores: null };
+  const filas = Array.from({ length: 103 }, (_, indice) => ({
+    ...numeros, publicadaEn: new Date("2026-04-01T04:50:00Z"), tipo: "texto",
+    reacciones: indice === 0 ? 0 : null,
+  }));
+  const informe = resumirPerfilSocial([...filas, {
+    ...numeros, tipo: "video", publicadaEn: new Date("2026-04-01T05:00:00Z"), reacciones: 4, seguidores: 20,
+  }]);
+  assert.equal(informe?.publicaciones, 104);
+  assert.deepEqual(informe?.meses.map(({ mes, mediana }) => [mes, mediana]), [["2026-03", 0], ["2026-04", 4]]);
+  assert.deepEqual(informe?.totales[0], { campo: "reacciones", total: 4, cobertura: 2, mediana: 2 });
+  assert.equal(informe?.totales[1].cobertura, 0);
+  assert.equal(informe?.engagement, 20);
 });
