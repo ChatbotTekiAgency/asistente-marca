@@ -507,3 +507,7 @@ Chat consultó Facebook y recuperó la publicación más reciente de MundoYamaha
 - [x] Costos finales de la prueba registrados en este informe. Los medios se conservaron mediante enlaces a las fuentes.
 - [ ] LinkedIn y X están implementados para perfiles públicos compatibles, desactivados por defecto y pendientes de pruebas reales autorizadas. Las gráficas agregadas existentes y la evidencia citable de Ideas permanecen en el módulo de Instagram.
 - [ ] Sentry aceptó mapas del despliegue. La API de Issues devolvió HTTP 403; se requiere un usuario con acceso de lectura al proyecto para revisar incidencias.
+
+### Activación de captura para las redes integradas
+
+LinkedIn y X ya tienen actores predeterminados y se habilitan en los entornos con Apify configurado. Para X se usa Twitter Scraper Lite, cuyo esquema admite búsquedas por autor y capturas de pocas publicaciones. El tope por corrida es USD 0,50 para LinkedIn y X. Instagram, Facebook y TikTok conservan sus topes. LinkedIn admite páginas empresariales públicas. La activación mantiene las corridas manuales.

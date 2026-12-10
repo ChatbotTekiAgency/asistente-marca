@@ -23,11 +23,11 @@ Cada captura de Instagram se inicia manualmente y tiene un tope de USD 0,25 por 
 
 ## Perfiles y capturas multicanal
 
-En Analítica, vincula las redes adicionales a la marca activa mediante la URL pública del perfil. Para MundoYamaha se reutiliza la cuenta existente. Selecciona una cantidad y pulsa **Traer publicaciones** para ejecutar una corrida manual. Inspiración usa el mismo proceso y permite elegir la clasificación del perfil externo. En Marca puedes consultar los perfiles propios vinculados. El tope por corrida mostrado en el formulario es USD 0,25 para Instagram y Facebook y USD 0,50 para TikTok.
+En Analítica, vincula las redes adicionales a la marca activa mediante la URL pública del perfil. Para MundoYamaha se reutiliza la cuenta existente. Selecciona una cantidad y pulsa **Traer publicaciones** para ejecutar una corrida manual. Inspiración usa el mismo proceso y permite elegir la clasificación del perfil externo. En Marca puedes consultar los perfiles propios vinculados. El tope por corrida mostrado en el formulario es USD 0,25 para Instagram y Facebook y USD 0,50 para TikTok, LinkedIn y X.
 
 Instagram conserva su historial en sus tablas originales. La migración `0018` vincula los perfiles históricos a la marca y añade las tablas de perfiles, publicaciones, métricas y corridas para las demás redes. Los recursos guardados son enlaces al medio de origen. Chat puede consultar publicaciones de otras redes e Ideas puede usar muestras como contexto editorial.
 
-Los actores configurados por defecto para redes adicionales son `apify/facebook-posts-scraper` y `clockworks/tiktok-scraper`. LinkedIn y X permiten vincular perfiles. Para habilitar sus corridas manuales se requiere configurar, respectivamente, `APIFY_ACTOR_LINKEDIN=headofactors/linkedin-company-posts-scraper` o `APIFY_ACTOR_X=apidojo/tweet-scraper` en el servidor y desplegar.
+Los actores predeterminados son `apify/facebook-posts-scraper`, `clockworks/tiktok-scraper`, `headofactors/linkedin-company-posts-scraper` y `apidojo/twitter-scraper-lite`. LinkedIn admite páginas empresariales públicas. Las capturas se inician desde la ficha de cada perfil.
 
 ## Cobertura y metodología de métricas
 

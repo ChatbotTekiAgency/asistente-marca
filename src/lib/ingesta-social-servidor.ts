@@ -11,17 +11,16 @@ import { normalizarPublicacion, type PlataformaPublica, type PublicacionSocial }
 const actores = {
   facebook: ["APIFY_ACTOR_FACEBOOK", "apify/facebook-posts-scraper"],
   tiktok: ["APIFY_ACTOR_TIKTOK", "clockworks/tiktok-scraper"],
-  x: ["APIFY_ACTOR_X", ""],
-  linkedin: ["APIFY_ACTOR_LINKEDIN", ""],
+  x: ["APIFY_ACTOR_X", "apidojo/twitter-scraper-lite"],
+  linkedin: ["APIFY_ACTOR_LINKEDIN", "headofactors/linkedin-company-posts-scraper"],
 } as const;
 
 export function configuracionSocial(plataforma: PlataformaPublica) {
   const apify = configuracionApifyCompetidores();
   const [variable, predeterminado] = actores[plataforma];
-  const actor = process.env[variable]?.trim() || predeterminado;
+  const actor = process.env[variable]?.trim().replace("~", "/") || predeterminado;
   if (!apify || !/^[a-zA-Z0-9_-]+\/[a-zA-Z0-9_-]+$/.test(actor)) return null;
-  // Clockworks rechaza por API el tope general de USD 0,25 antes de crear una corrida.
-  return { actor, maxUsd: plataforma === "tiktok" ? 0.50 : apify.maxUsd };
+  return { actor, maxUsd: plataforma === "facebook" ? apify.maxUsd : 0.50 };
 }
 
 export async function leerPerfilesSociales(cuentaId: string, externo: boolean) {
@@ -73,7 +72,7 @@ export async function capturarPerfilSocial(cuentaId: string, perfilId: string, c
     const entrada = perfil.plataforma === "facebook" ? { startUrls: [{ url: perfil.url }], resultsLimit: cantidad }
       : perfil.plataforma === "tiktok" ? { profiles: [perfil.username], resultsPerPage: cantidad, profileSorting: "latest", excludePinnedPosts: true }
       : perfil.plataforma === "linkedin" ? { targetUrls: [perfil.url], maxPosts: cantidad, includeReposts: false, includeQuotePosts: false }
-      : { twitterHandles: [perfil.username], maxItems: cantidad, sort: "Latest" };
+      : { searchTerms: [`from:${perfil.username}`], maxItems: cantidad, sort: "Latest" };
     const run = await client.actor(config.actor).call(entrada, {
       maxItems: cantidad, maxTotalChargeUsd: config.maxUsd, runTimeoutSecs: 105, waitSecs: 113, restartOnError: false,
     });

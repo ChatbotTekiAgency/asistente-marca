@@ -41,7 +41,7 @@ export async function PanelSocial({ externo = false, busqueda }: {
         <h3 className="font-medium"><Link className="text-violet-200" href={`${ruta}?perfilSocial=${dato.id}&red=${dato.plataforma}`}>
           {nombrePlataforma[dato.plataforma]} · @{dato.username}</Link>{externo && ` · ${dato.rol}`}</h3>
         {config ? <FormularioSocial accion={accion} perfil={{ id: dato.id, maxUsd: config.maxUsd }} />
-          : <p className="text-sm text-zinc-400">Captura pendiente de habilitación para esta red.</p>}
+          : <p className="text-sm text-zinc-400">La captura manual de Apify no está disponible en este entorno.</p>}
       </div>;
     })}
     {visibles.length > 0 && <form action={ruta} className="flex flex-wrap items-end gap-3 text-sm">
