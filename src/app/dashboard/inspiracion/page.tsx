@@ -4,6 +4,8 @@ import { ComparacionSocial } from "./comparacion-social";
 import { nombrePlataforma, plataformaPublica } from "@/lib/ingesta-social";
 import { PanelSocial } from "../panel-social";
 import { InformeSocial } from "../informe-social";
+import { MejoresPublicaciones } from "../mejores-publicaciones";
+import { formatos } from "../analitica/presentacion";
 import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
@@ -50,13 +52,15 @@ async function Contenido({ searchParams }: { searchParams: Busqueda }) {
   const seleccionado = id.success ? registros.find((rival) => rival.id === id.data) : undefined;
   if (seleccionado) {
     const ingestas = crearIngestasCompetidor(db, cuenta.id, seleccionado.id);
-    const [resumen, muestra] = plataformaPublica.safeParse(parametros.red).success ? [null, []] : await Promise.all([
-      ingestas.consultar(pagina).catch(() => null), ingestas.muestraAnalitica(),
+    const [resumen, muestra, ranking] = plataformaPublica.safeParse(parametros.red).success ? [null, [], []] : await Promise.all([
+      ingestas.consultar(pagina).catch(() => null), ingestas.muestraAnalitica(), ingestas.mejoresPublicaciones(),
     ]);
     return <>
       <Link href="/dashboard/inspiracion" className="text-sm text-violet-200 hover:underline">Volver a Inspiración</Link>
       <PanelSocial marcaExterna={seleccionado} busqueda={searchParams} instagram={resumen ? <>
         <InformeSocial nombre={"Instagram · @" + seleccionado.username} etiquetaReacciones="Me gusta" muestra={muestra} />
+        <MejoresPublicaciones metrica="Me gusta"
+          publicaciones={ranking.map(({ tipo, ...publicacion }) => ({ ...publicacion, formato: formatos[tipo].nombre }))} />
         <PanelIngesta key={seleccionado.id} competidor={seleccionado} resumen={resumen} pagina={pagina}
         configurar={configuracionApifyCompetidores()}
         importarAction={importarArchivoCompetidor.bind(null, cuenta.id, seleccionado.id)}

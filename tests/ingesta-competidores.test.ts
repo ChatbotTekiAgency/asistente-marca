@@ -166,6 +166,10 @@ test("aísla la ingesta, conserva NULL e historial, reutiliza datasets y soporta
   const actualizado = await repo.importar(nuevo);
   assert.deepEqual([actualizado?.insertadas, actualizado?.actualizadas], [1, 1]);
   assert.equal((await repo.consultar()).total, 3);
+  const ranking = await repo.mejoresPublicaciones();
+  assert.equal(ranking[0]?.valor, 12);
+  assert.match(ranking[0]?.url ?? "", /Rival_1/);
+  assert.deepEqual(await fuera.mejoresPublicaciones(), []);
   assert.equal((await db.select({ total: count() }).from(metricasPostCompetidor))[0].total, 4);
   const segundaCuenta = crearIngestasCompetidor(db, ajena, rivalAjeno.id);
   assert.equal((await segundaCuenta.importar(datos))?.insertadas, 2);

@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { and, desc, eq, inArray, sql, count } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, sql, count } from "drizzle-orm";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import { competidores, ingestasCompetidor as ingestas, metricasPostCompetidor as metricas, postsCompetidor as posts } from "../../db/schema.ts";
 import { actualizarPostImportado, guardarLotesInstagram, resultadoDataset } from "../instagram/guardar-lote.ts";
@@ -15,6 +15,17 @@ export function crearIngestasCompetidor<T extends PgQueryResultHKT>(db: PgDataba
   const enCurso = and(filtroIngestas, inArray(ingestas.estado, pendientes));
 
   return {
+    async mejoresPublicaciones() {
+      const ultima = db.select({ likes: metricas.likes }).from(metricas)
+        .where(eq(metricas.postId, posts.id))
+        .orderBy(desc(metricas.capturadaEn), desc(metricas.id)).limit(1).as("ultima_ranking");
+      return db.select({
+        id: posts.id, url: posts.url, texto: sql<string | null>`left(${posts.caption}, 160)`, tipo: posts.tipo, valor: ultima.likes,
+      }).from(posts).leftJoinLateral(ultima, sql`true`)
+        .where(and(filtroPosts, isNotNull(ultima.likes)))
+        .orderBy(desc(ultima.likes), desc(posts.publicadaEn), desc(posts.id)).limit(5);
+    },
+
     async muestraAnalitica() {
       const ultima = db.select({ reacciones: metricas.likes, comentarios: metricas.comentarios, reproducciones: metricas.reproducciones,
         seguidores: metricas.seguidores, capturadaEn: metricas.capturadaEn })
