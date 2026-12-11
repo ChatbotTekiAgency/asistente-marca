@@ -73,3 +73,27 @@ ALTER TABLE "publicaciones_sociales" ADD CONSTRAINT "publicaciones_sociales_perf
 ALTER TABLE "reservas_ideas" ADD CONSTRAINT "reservas_ideas_cuenta_id_cuentas_id_fk" FOREIGN KEY ("cuenta_id") REFERENCES "public"."cuentas"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "resultados_tendencias" ADD CONSTRAINT "resultados_tendencias_solicitud_id_solicitudes_tendencias_id_fk" FOREIGN KEY ("solicitud_id") REFERENCES "public"."solicitudes_tendencias"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "solicitudes_tendencias" ADD CONSTRAINT "solicitudes_tendencias_cuenta_id_cuentas_id_fk" FOREIGN KEY ("cuenta_id") REFERENCES "public"."cuentas"("id") ON DELETE cascade ON UPDATE no action;
+--> statement-breakpoint
+ALTER TABLE "evidencias_ideas" DROP CONSTRAINT "evidencias_ideas_post_id_posts_id_fk";
+--> statement-breakpoint
+ALTER TABLE "evidencias_ideas" DROP CONSTRAINT "evidencias_ideas_post_competidor_id_posts_competidor_id_fk";
+--> statement-breakpoint
+ALTER TABLE "evidencias_ideas" DROP CONSTRAINT "evidencias_ideas_tendencia_id_resultados_tendencias_id_fk";
+--> statement-breakpoint
+ALTER TABLE "evidencias_ideas" DROP CONSTRAINT "evidencias_ideas_perfil_id_perfiles_marca_id_fk";
+--> statement-breakpoint
+ALTER TABLE "evidencias_ideas" DROP CONSTRAINT "evidencias_ideas_enriquecimiento_id_enriquecimientos_post_id_fk";
+--> statement-breakpoint
+ALTER TABLE "perfiles_sociales" DROP CONSTRAINT "perfiles_sociales_competidor_cuenta_fk";
+--> statement-breakpoint
+ALTER TABLE "evidencias_ideas" ADD CONSTRAINT "evidencias_ideas_post_id_posts_id_fk" FOREIGN KEY ("post_id") REFERENCES "public"."posts"("id") ON DELETE cascade ON UPDATE no action;
+--> statement-breakpoint
+ALTER TABLE "evidencias_ideas" ADD CONSTRAINT "evidencias_ideas_post_competidor_id_posts_competidor_id_fk" FOREIGN KEY ("post_competidor_id") REFERENCES "public"."posts_competidor"("id") ON DELETE cascade ON UPDATE no action;
+--> statement-breakpoint
+ALTER TABLE "evidencias_ideas" ADD CONSTRAINT "evidencias_ideas_tendencia_id_resultados_tendencias_id_fk" FOREIGN KEY ("tendencia_id") REFERENCES "public"."resultados_tendencias"("id") ON DELETE cascade ON UPDATE no action;
+--> statement-breakpoint
+ALTER TABLE "evidencias_ideas" ADD CONSTRAINT "evidencias_ideas_perfil_id_perfiles_marca_id_fk" FOREIGN KEY ("perfil_id") REFERENCES "public"."perfiles_marca"("id") ON DELETE cascade ON UPDATE no action;
+--> statement-breakpoint
+ALTER TABLE "evidencias_ideas" ADD CONSTRAINT "evidencias_ideas_enriquecimiento_id_enriquecimientos_post_id_fk" FOREIGN KEY ("enriquecimiento_id") REFERENCES "public"."enriquecimientos_post"("id") ON DELETE cascade ON UPDATE no action;
+--> statement-breakpoint
+ALTER TABLE "perfiles_sociales" ADD CONSTRAINT "perfiles_sociales_competidor_cuenta_fk" FOREIGN KEY ("cuenta_id","competidor_id") REFERENCES "public"."competidores"("cuenta_id","id") ON DELETE cascade ON UPDATE no action;

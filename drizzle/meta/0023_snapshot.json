@@ -1152,7 +1152,7 @@
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
+          "onDelete": "cascade",
           "onUpdate": "no action"
         },
         "evidencias_ideas_post_competidor_id_posts_competidor_id_fk": {
@@ -1165,7 +1165,7 @@
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
+          "onDelete": "cascade",
           "onUpdate": "no action"
         },
         "evidencias_ideas_tendencia_id_resultados_tendencias_id_fk": {
@@ -1178,7 +1178,7 @@
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
+          "onDelete": "cascade",
           "onUpdate": "no action"
         },
         "evidencias_ideas_perfil_id_perfiles_marca_id_fk": {
@@ -1191,7 +1191,7 @@
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
+          "onDelete": "cascade",
           "onUpdate": "no action"
         },
         "evidencias_ideas_enriquecimiento_id_enriquecimientos_post_id_fk": {
@@ -1204,7 +1204,7 @@
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
+          "onDelete": "cascade",
           "onUpdate": "no action"
         },
         "evidencias_idea_fk": {
@@ -2987,7 +2987,7 @@
             "cuenta_id",
             "id"
           ],
-          "onDelete": "no action",
+          "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
