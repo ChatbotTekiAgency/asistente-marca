@@ -123,10 +123,11 @@ test("migra sin alterar datos, guarda ideas y evidencia por cuenta y protege rei
   `, [marca.id, rival.id]);
   await client.query("DELETE FROM cuentas WHERE id = $1", [marca.id]);
   for (const tabla of ["perfiles_marca", "competidores", "posts_competidor", "evidencias_ideas", "ideas_contenido",
-    "generaciones_ideas", "perfiles_sociales", "publicaciones_sociales", "capturas_sociales"]) {
+    "generaciones_ideas", "publicaciones_sociales", "capturas_sociales"]) {
     assert.deepEqual((await client.query(`SELECT count(*)::int AS cantidad FROM ${tabla}`)).rows, [{ cantidad: 0 }], tabla);
   }
   assert.deepEqual((await client.query("SELECT id FROM cuentas")).rows, [otra]);
+  assert.deepEqual((await client.query("SELECT cuenta_id FROM perfiles_sociales")).rows, [{ cuenta_id: otra.id }]);
   assert.deepEqual((await client.query("SELECT id FROM posts")).rows, [{ id: ajeno.id }]);
   assert.deepEqual((await client.query("SELECT titulo FROM conversaciones JOIN mensajes ON conversaciones.id = mensajes.conversacion_id")).rows,
     [{ titulo: "otra" }]);
