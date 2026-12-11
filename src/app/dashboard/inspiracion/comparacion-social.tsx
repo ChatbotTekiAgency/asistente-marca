@@ -23,7 +23,10 @@ export async function ComparacionSocial({ cuentaId, red, registros, parametros }
   const perfilesRed = [...propios, ...externos.filter(({ competidorId }) => competidorId && rivales.has(competidorId))]
     .filter(({ plataforma }) => plataforma === red);
   const publicaciones = filtros.success && perfilesRed.length
-    ? await leerPublicacionesSociales(cuentaId, { ...filtros.data, plataforma: red, limite: null, perfiles: perfilesRed.map(({ id }) => id) })
+    ? await leerPublicacionesSociales(cuentaId, {
+      desde: filtros.data.desde, hasta: filtros.data.hasta, plataforma: red, limite: null,
+      perfiles: perfilesRed.map(({ id }) => id),
+    })
     : [];
   const porPerfil = Map.groupBy(publicaciones, ({ publicacion }) => publicacion.perfilId);
   const redNombre = nombrePlataforma[red];
