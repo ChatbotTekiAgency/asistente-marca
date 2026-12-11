@@ -15,15 +15,19 @@ En Analítica, **Agregar cuenta de Instagram** registra una marca con su usuario
 Instagram, Facebook, TikTok, LinkedIn y X comparten el selector de redes en Analítica e Inspiración. Al elegir una red con perfil vinculado, la aplicación indica el vínculo y muestra el enlace guardado para editarlo. Si la red está libre, aparece el formulario para vincularla.
 
 - **Analítica** reúne los perfiles propios de la cuenta activa. Las publicaciones se consultan por red y perfil, con filtros de fechas y formato. Cada perfil con publicaciones tiene indicadores, distribución por formato y actividad mensual. Instagram también incluye ranking por Me gusta.
-- **Inspiración** distingue competidores de referentes. En **Publicaciones y redes** puedes vincular varios perfiles a la misma marca externa o asignarle un perfil existente con su historial. Las comparaciones se consultan por red y usan las métricas disponibles para cada perfil.
+- **Inspiración** distingue competidores de referentes. En **Publicaciones y redes** puedes vincular varios perfiles a la misma marca externa o asignarle un perfil existente con su historial. Cada perfil vinculado tiene su propio informe dentro de la ficha. Las comparaciones se consultan por red y usan las métricas disponibles para cada perfil.
 - **Traer publicaciones** inicia una corrida manual para el perfil seleccionado. Se admiten de 1 a 100 resultados. La cantidad inicial es 50 para Instagram y 5 para las demás redes. Apify puede devolver menos publicaciones según lo que encuentre y el límite de la corrida.
 - **Instagram en Inspiración** admite importar un JSON de Apify y reanudar el seguimiento de una corrida desde la ficha.
 
 En producción, el tope por corrida es USD 0,25 para Instagram y Facebook y USD 0,50 para TikTok, LinkedIn y X. LinkedIn admite páginas empresariales públicas. Un cambio de usuario en un perfil externo de Facebook, TikTok, LinkedIn o X conserva el perfil anterior con sus publicaciones. Si un perfil de Instagram ya tiene publicaciones, registra un usuario distinto como una cuenta aparte para mantener separado el historial.
 
-## Métricas
+## Analítica por cuenta y red
 
-Las tablas muestran los campos con datos en la red, el perfil y la selección actual. Según la fuente, pueden aparecer Me gusta o reacciones, compartidos, reproducciones y seguidores. Las comparaciones se hacen dentro de la misma plataforma.
+Para consultar un perfil propio, elige la cuenta en el encabezado y la red en Analítica. Si hay varios perfiles en esa red, selecciona el que quieres consultar. Para un competidor o referente, abre **Publicaciones y redes** en su ficha de Inspiración y elige la red.
+
+El informe muestra el número de publicaciones, las fechas de la primera y la última publicación de la selección, la distribución por formato y la actividad mensual. Las tarjetas incorporan totales de Me gusta o reacciones, compartidos y reproducciones según los datos guardados. Cuando hay datos suficientes, también muestran medianas de reacciones o Me gusta y de engagement. Cada indicador informa su cobertura.
+
+En Analítica, los filtros de fecha y formato recalculan los indicadores, los gráficos y el listado del perfil seleccionado. El informe usa toda la selección y la tabla de Facebook, TikTok, LinkedIn y X muestra hasta las 100 publicaciones más recientes. Los gráficos y los indicadores usan la última captura de cada publicación. Los valores ausentes quedan fuera de los cálculos y los ceros registrados se conservan. Las comparaciones se hacen dentro de una misma plataforma.
 
 El engagement se calcula como Me gusta o reacciones ÷ seguidores × 100 cuando ambos valores vienen de la misma captura y el número de seguidores es mayor que cero. La captura propia de Instagram consulta los seguidores públicos del perfil en Apify. Las reproducciones y el alcance corresponden a métricas distintas. Si falta el alcance, la aplicación lo indica cuando corresponde. Los medios importados se conservan como enlaces al origen.
 
@@ -44,10 +48,10 @@ Las migraciones se versionan en drizzle/. Aplica las pendientes con npm run db:m
 
 ## Producción
 
-El despliegue activo de Vercel tiene la migración 0020 aplicada. El historial de Drizzle registra 21 de 21 migraciones, desde 0000 hasta 0020. La auditoría de producción confirmó la conservación de los registros históricos revisados, además del acceso a Neon, Claude y Apify.
+El esquema activo de Neon tiene las 21 migraciones de Drizzle aplicadas, desde 0000 hasta 0020. El despliegue de la analítica por perfil utiliza ese esquema.
 
-En el sitio público se verificaron las métricas por red con datos de Facebook y TikTok de MundoYamaha, Instagram de TekiAgency, LinkedIn en la ficha de btodigital y la comparación de X. La edición y el retiro de una cuenta se probaron en desarrollo. Pasaron las 37 pruebas, ESLint, TypeScript y la compilación del proyecto.
+En producción se verificaron los informes con datos guardados de Facebook y TikTok de MundoYamaha, LinkedIn de btodigital, X de Símbolo Agencia Digital e Instagram de 20S Agencia. Un filtro de un día para Facebook devolvió una publicación en el resumen y en la tabla. La verificación incluyó la vista móvil. Pasaron las 38 pruebas, ESLint, TypeScript y la compilación.
 
-[Despliegue de Vercel](https://vercel.com/teki-agency1/asistente-marca/G3NotBeY35uH4rkbXAExn32Zj5TB)
+[Despliegue de Vercel](https://vercel.com/teki-agency1/asistente-marca/Gk51MyBU3CMjViXc9hZcHJDZU6Rz)
 
-[Verificación de GitHub Actions](https://github.com/ChatbotTekiAgency/asistente-marca/actions/runs/48673985262)
+[Verificación de GitHub Actions](https://github.com/ChatbotTekiAgency/asistente-marca/actions/runs/48676583612)
