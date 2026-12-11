@@ -155,6 +155,13 @@
       "when": 1796948535722,
       "tag": "0021_metricas_sociales_ampliadas",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1796958431264,
+      "tag": "0022_seguridad_administrativa",
+      "breakpoints": true
     }
   ]
 }

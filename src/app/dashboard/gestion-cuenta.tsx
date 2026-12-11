@@ -18,6 +18,10 @@ export function NuevaCuenta() {
           Usuario o enlace del perfil
           <Input name="perfil" placeholder="@nombre_de_la_marca" maxLength={512} required disabled={pendiente} />
         </label>
+        <label className="grid gap-1 text-sm">
+          Contraseña administrativa
+          <Input type="password" name="claveAdministrativa" autoComplete="current-password" maxLength={128} required disabled={pendiente} />
+        </label>
         <Button type="submit" disabled={pendiente}>{pendiente ? "Guardando…" : "Crear cuenta"}</Button>
       </form>
       {estado && <p className={`mt-3 text-sm ${estado.ok ? "text-emerald-300" : "text-red-300"}`}

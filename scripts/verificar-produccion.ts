@@ -16,6 +16,9 @@ async function verificar() {
   if (!produccion && !auditar) return;
 
   if (produccion) {
+    if (!variables.ADMIN_ACTION_PASSWORD || variables.ADMIN_ACTION_PASSWORD.length < 12) {
+      throw new Error("Falta el secreto inicial ADMIN_ACTION_PASSWORD o tiene menos de 12 caracteres.");
+    }
     proveedorClaude(variables).parse(variables.AI_PROVIDER);
     configurarIdeas(variables);
     const modelos = new Set([

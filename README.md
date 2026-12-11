@@ -56,13 +56,15 @@ En Instagram puedes elegir qué competidores comparar. En Facebook, TikTok, Link
 
 Usa Node.js 24. Ejecuta npm ci y configura .env.local con una base Neon de desarrollo. Inicia la aplicación con npm run dev y abre /acceso. Las comprobaciones del proyecto son npm test, npm run lint, npx tsc --noEmit y npm run build.
 
-La configuración de acceso y datos usa DATABASE_URL, ACCESS_KEY, SESSION_SECRET, ENCRYPTION_KEY y CRON_SECRET. Los módulos de IA de producción usan Anthropic mediante ANTHROPIC_API_KEY y ANTHROPIC_MODEL. La captura manual usa APIFY_TOKEN, APIFY_COMPETIDORES_HABILITADO y APIFY_COMPETIDORES_MAX_USD. Mantén las credenciales en las variables privadas del servidor.
+La configuración de acceso y datos usa DATABASE_URL, ACCESS_KEY, SESSION_SECRET, ENCRYPTION_KEY y CRON_SECRET. ADMIN_ACTION_PASSWORD inicia la contraseña administrativa para **Agregar cuenta de Instagram** y **Configuración de IA**. Configuración de IA se desbloquea por 15 minutos y permite cambiar la contraseña tras confirmar la actual. La contraseña actualizada se guarda como hash en Neon y se usa en las dos acciones.
+
+Los módulos de IA de producción usan Anthropic mediante ANTHROPIC_API_KEY y ANTHROPIC_MODEL. La captura manual usa APIFY_TOKEN, APIFY_COMPETIDORES_HABILITADO y APIFY_COMPETIDORES_MAX_USD. Mantén las credenciales en las variables privadas del servidor.
 
 Las migraciones se versionan en drizzle/. Aplica las pendientes con npm run db:migrate después de verificar el destino de DATABASE_URL. GET /api/health comprueba la conexión con PostgreSQL.
 
 ## Producción
 
-Neon tiene aplicadas las 22 migraciones de Drizzle, desde 0000 hasta 0021. La migración 0021 agregó campos opcionales para comentarios y guardados a las capturas de redes sociales. La verificación de producción confirmó que se conservaron los registros históricos auditados.
+El esquema de Drizzle incluye las migraciones desde 0000 hasta 0022. La 0021 agregó campos opcionales para comentarios y guardados a las capturas de redes sociales. La 0022 crea la tabla para la contraseña administrativa actualizada.
 
 Se verificó la comparación con publicaciones guardadas en Instagram, Facebook, LinkedIn y X para TekiAgency, y en Instagram, Facebook y TikTok para Mundo Yamaha. Pasaron las 39 pruebas, ESLint, la comprobación de tipos y la compilación de Vercel.
 

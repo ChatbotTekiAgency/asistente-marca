@@ -37,6 +37,10 @@ import { z } from "zod";
 
 const COOKIE_NAME = "asistente_marca_session";
 
+export async function leerTokenSesion() {
+  return (await cookies()).get(COOKIE_NAME)?.value;
+}
+
 const SESSION_DURATION = 60 * 60 * 24 * 30; // 30 días
 
 // =====================================================
@@ -123,9 +127,7 @@ export async function createSession(): Promise<void> {
 // =====================================================
 
 export async function verifySession(): Promise<SessionPayload | null> {
-  const cookieStore = await cookies();
-
-  const token = cookieStore.get(COOKIE_NAME)?.value;
+  const token = await leerTokenSesion();
 
   if (!token) {
     return null;

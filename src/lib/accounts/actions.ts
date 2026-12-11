@@ -9,6 +9,7 @@ import { z } from "zod";
 import { db } from "@/db";
 import { cuentas } from "@/db/schema";
 import { verifySession } from "@/lib/auth/session";
+import { validarClaveAdministrativa } from "@/lib/auth/clave-administrativa";
 import { perfilInstagram } from "@/lib/instagram/usuario";
 
 async function guardarCuentaActiva(id: string) {
@@ -26,6 +27,9 @@ export async function crearCuenta(_: { ok: boolean; mensaje: string } | null, fo
   const usuario = perfilInstagram.safeParse(form.get("perfil"));
   if (!usuario.success) return { ok: false, mensaje: "Escribe el usuario o la URL de un perfil de Instagram." };
   try {
+    if (!await validarClaveAdministrativa(form.get("claveAdministrativa"))) {
+      return { ok: false, mensaje: "Contraseña administrativa incorrecta." };
+    }
     const [cuenta] = await db.insert(cuentas).values({ username: usuario.data })
       .onConflictDoNothing().returning({ id: cuentas.id });
     if (!cuenta) return { ok: false, mensaje: "Esta cuenta ya está registrada. Puedes seleccionarla en el encabezado." };

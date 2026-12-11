@@ -70,6 +70,11 @@ export const configuracionIa = pgTable("configuracion_ia", {
   revision: uuid("revision").defaultRandom().notNull(),
 });
 
+export const seguridadAdministrativa = pgTable("seguridad_administrativa", {
+  id: text("id").primaryKey(),
+  hash: text("hash").notNull(),
+});
+
 export const competidores = pgTable("competidores", {
   id: uuid("id").defaultRandom().primaryKey(),
   cuentaId: uuid("cuenta_id").notNull().references(() => cuentas.id),

@@ -3,17 +3,25 @@ import { verifySession } from "@/lib/auth/session";
 import { modulosIa, type ModuloIa } from "@/lib/configuracion-ia/campos";
 import { leerConfiguracionIa } from "@/lib/configuracion-ia/servidor";
 import { FormularioIa } from "./formulario";
+import { FormularioSeguridad } from "./formulario-seguridad";
+import { administracionDesbloqueada } from "@/lib/auth/clave-administrativa";
 
 async function Ajustes() {
   if (!await verifySession()) return null;
   const modulos = Object.keys(modulosIa) as ModuloIa[];
-  try {
-    const ajustes = await Promise.all(modulos.map(leerConfiguracionIa));
-    return modulos.map((modulo, i) => <FormularioIa key={modulo} modulo={modulo}
-      valores={ajustes[i].valores} revision={ajustes[i].revision} />);
-  } catch {
+  const ajustes = await (async () => {
+    if (!await administracionDesbloqueada()) return false;
+    return Promise.all(modulos.map(leerConfiguracionIa));
+  })().catch(() => null);
+  if (ajustes === false) return <FormularioSeguridad />;
+  if (!ajustes) {
     return <p role="alert" className="text-red-300">No se pudo cargar la configuración de IA.</p>;
   }
+  return <>
+    {modulos.map((modulo, i) => <FormularioIa key={modulo} modulo={modulo}
+      valores={ajustes[i].valores} revision={ajustes[i].revision} />)}
+    <FormularioSeguridad cambio />
+  </>;
 }
 
 export default function ConfiguracionIaPage() {
