@@ -24,6 +24,12 @@ export function crearRepositorioChat<T extends PgQueryResultHKT>(db: PgDatabase<
   }
 
   return {
+    async eliminar(cuentaId: string, conversacionId: string) {
+      const [eliminada] = await db.delete(conversaciones)
+        .where(alcance(cuentaId, conversacionId)).returning({ id: conversaciones.id });
+      return Boolean(eliminada);
+    },
+
     async crear(cuentaId: string) {
       const [conversacion] = await db.insert(conversaciones)
         .values({ cuentaId, titulo: tituloInicial }).returning({ id: conversaciones.id });

@@ -57,6 +57,12 @@ test("crea, persiste, aísla cuentas y reproduce el turno guardado sin cargar cu
   assert.equal((await db.select().from(cuotasChat))[0].solicitudes, 1);
   await assert.rejects(repo.reservar(marca, { ...turno, texto: "Distinto" }, 1), { status: 409 });
   await assert.rejects(repo.reservar(marca, mensaje(id), 1), { status: 429 });
+  assert.equal(await repo.eliminar(otra, id), false);
+  assert.equal(await repo.eliminar(marca, id), true);
+  assert.equal(await repo.eliminar(marca, id), false);
+  assert.deepEqual(await db.select().from(mensajes).where(eq(mensajes.conversacionId, id)), []);
+  assert.deepEqual((await repo.listar(otra)).map((fila) => fila.id), [idOtra]);
+  assert.equal((await db.select().from(cuotasChat))[0].solicitudes, 1);
 });
 
 test("cuota compartida, exclusión del turno activo y reintento tras error sin duplicar el mensaje", async (t) => {

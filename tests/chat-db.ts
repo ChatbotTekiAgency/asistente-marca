@@ -18,7 +18,7 @@ export async function crearBaseDePruebas() {
       intento_activo uuid, reserva_hasta timestamptz, CHECK ((intento_activo IS NULL) = (reserva_hasta IS NULL))
     );
     CREATE TABLE mensajes (
-      id uuid PRIMARY KEY DEFAULT gen_random_uuid(), conversacion_id uuid REFERENCES conversaciones(id) NOT NULL,
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(), conversacion_id uuid REFERENCES conversaciones(id) ON DELETE CASCADE NOT NULL,
       solicitud_id uuid, rol rol_mensaje NOT NULL, partes jsonb NOT NULL, orden bigserial NOT NULL,
       creado_en timestamptz NOT NULL DEFAULT now(), uso jsonb,
       UNIQUE (conversacion_id, solicitud_id, rol), UNIQUE (conversacion_id, orden),

@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
 import { MAX_TEXTO } from "@/lib/chat/contrato";
 import type { GraficaChat } from "@/lib/chat/graficas";
-import { nuevaConversacion } from "./acciones";
+import { eliminarConversacion, nuevaConversacion } from "./acciones";
 
 export function NuevaConversacion() {
   const [error, action, pendiente] = useActionState(nuevaConversacion, "");
@@ -76,9 +76,11 @@ function mensajeError(error: Error) {
   return "No se pudo completar la respuesta. Puedes reintentar el mensaje.";
 }
 
-export function Chat({ id, titulo, iniciales, esPrueba }: {
-  id: string; titulo: string; iniciales: UIMessage[]; esPrueba: boolean;
+export function Chat({ cuentaId, id, titulo, iniciales, esPrueba }: {
+  cuentaId: string; id: string; titulo: string; iniciales: UIMessage[]; esPrueba: boolean;
 }) {
+  const [errorBorrado, borrar, borrando] = useActionState(eliminarConversacion.bind(null, cuentaId, id), "");
+  const [confirmarBorrado, mostrarConfirmacion] = useState(false);
   const router = useRouter();
   const transport = useMemo(() => new DefaultChatTransport({
     api: "/api/chat",
@@ -119,6 +121,18 @@ export function Chat({ id, titulo, iniciales, esPrueba }: {
             ? [...textoDe(messages[0]).replace(/\s+/g, " ")].slice(0, 60).join("") : titulo}
         </h2>
         {esPrueba && <p className="text-xs text-violet-300">Modo de prueba</p>}
+        {confirmarBorrado ? <form action={borrar} className="space-y-2">
+          <p className="text-sm text-zinc-300">¿Eliminar definitivamente esta conversación y todos sus mensajes?</p>
+          <div className="flex flex-wrap gap-2">
+            <Button type="submit" variant="destructive" size="sm" disabled={borrando}>
+              {borrando ? "Eliminando…" : "Eliminar definitivamente"}
+            </Button>
+            <Button type="button" variant="ghost" size="sm" disabled={borrando}
+              onClick={() => mostrarConfirmacion(false)}>Cancelar</Button>
+          </div>
+          {errorBorrado && <p role="alert" className="text-sm text-red-300">{errorBorrado}</p>}
+        </form> : <Button type="button" variant="ghost" size="sm" className="justify-self-start text-red-300"
+          onClick={() => mostrarConfirmacion(true)}>Eliminar conversación</Button>}
       </CardHeader>
       <CardContent className="px-0">
         <div ref={scroll} role="log" aria-label="Historial de mensajes" aria-live="off"

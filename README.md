@@ -48,7 +48,7 @@ En Instagram puedes elegir qué competidores comparar. En Facebook, TikTok, Link
 ## Marca, Chat, Ideas y Configuración
 
 - **Marca** guarda la identidad, audiencia, tono, objetivos e identidad visual de cada cuenta. Hay un pilar fijo por canal con tres campos: cómo habla la marca, qué publica y qué evita. Los canales de estrategia son Instagram, Facebook, TikTok, LinkedIn, X y WhatsApp. WhatsApp se usa en la estrategia y en las ideas de contenido.
-- **Chat** guarda conversaciones por cuenta. Claude consulta publicaciones, métricas, perfiles y referentes registrados para la cuenta activa. Las consultas compatibles de Instagram pueden mostrar gráficos.
+- **Chat** guarda conversaciones por cuenta. **Eliminar conversación** borra definitivamente el chat seleccionado y todos sus mensajes tras confirmar. Claude consulta publicaciones, métricas, perfiles y referentes registrados para la cuenta activa. Las consultas compatibles de Instagram pueden mostrar gráficos.
 - **Ideas** genera de una a cinco propuestas según la configuración y permite indicar la red. Usa el perfil de marca, su pilar y el contenido disponible. Las otras redes aportan contexto editorial y las evidencias de publicaciones citables se gestionan desde Instagram. En el banco puedes buscar, editar, aprobar, descartar y evaluar ideas.
 - **Configuración** permite ajustar el modelo, tokens, cuotas, tiempos, cantidades, tarifas estimadas y presupuestos de Chat e Ideas. Los cambios se guardan en Neon y se aplican a las solicitudes posteriores. Ideas muestra el presupuesto estimado antes de la confirmación.
 

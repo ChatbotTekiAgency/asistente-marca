@@ -63,7 +63,7 @@ async function ContenidoChat({ searchParams }: { searchParams: Busqueda }) {
         </CardContent>
       </Card>
       {activa ? (
-        <Chat key={`${cuenta.id}:${activa.id}`} id={activa.id} titulo={activa.titulo}
+        <Chat key={`${cuenta.id}:${activa.id}`} cuentaId={cuenta.id} id={activa.id} titulo={activa.titulo}
           iniciales={historial} esPrueba={env.AI_PROVIDER === "mock"} />
       ) : (
         <Card className="min-w-0 border border-white/10 bg-zinc-900 text-zinc-100">
