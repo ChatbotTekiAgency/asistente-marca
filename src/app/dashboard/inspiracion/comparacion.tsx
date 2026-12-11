@@ -5,35 +5,11 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { db } from "@/db";
-import { consultarComparacionCompetitiva, DESTACADAS_POR_PAGINA, type InformeComparacion } from "@/lib/inspiracion/comparacion";
+import { consultarComparacionCompetitiva, DESTACADAS_POR_PAGINA } from "@/lib/inspiracion/comparacion";
 import { filtrosAnalitica } from "@/lib/instagram/filtros-analitica";
 import { fechaCaptura, fechaPublicacion, formatos, numero } from "../analitica/presentacion";
 import { GraficosComparacion } from "./graficos-comparacion";
-
-function GraficoRendimiento({ cuentas }: {
-  cuentas: Pick<InformeComparacion["cuentas"][number], "id" | "nombre" | "mediana" | "conInteracciones" | "publicaciones">[];
-}) {
-  const escala = Math.max(1, ...cuentas.map(({ mediana }) => mediana ?? 0));
-
-  return <section className="space-y-3 rounded-lg border p-4" aria-labelledby="rendimiento-comparacion">
-    <h3 id="rendimiento-comparacion" className="font-semibold">Rendimiento por cuenta</h3>
-    <p className="text-sm text-muted-foreground">Mediana de Me gusta por publicación en el intervalo seleccionado.</p>
-    <ul className="space-y-3">
-      {cuentas.map(({ id, nombre, mediana, conInteracciones, publicaciones }) => <li key={id}
-        className="grid gap-1 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_minmax(0,1fr)] sm:items-center sm:gap-4">
-        <span className="break-words text-sm font-medium">{nombre}</span>
-        <div aria-hidden="true" className="h-3 overflow-hidden rounded-full bg-muted">
-          {mediana !== null && <div className="h-full rounded-full bg-violet-400"
-            style={{ width: `${(mediana / escala) * 100}%` }} />}
-        </div>
-        <div className="text-sm sm:text-right">
-          <strong>{numero(mediana)}</strong>
-          <span className="ml-2 text-muted-foreground">{conInteracciones}/{publicaciones} con datos</span>
-        </div>
-      </li>)}
-    </ul>
-  </section>;
-}
+import { GraficoRendimiento } from "./grafico-rendimiento";
 
 const comparar = "/dashboard/inspiracion";
 type Parametros = Record<string, string | string[] | undefined>;
@@ -67,7 +43,7 @@ export async function Comparacion({ cuentaId, registros, parametros }: {
   const paginas = Math.max(1, Math.ceil((informe?.totalDestacadas ?? 0) / DESTACADAS_POR_PAGINA));
   return <section className="space-y-5" aria-labelledby="titulo-comparacion">
     <Link href={comparar} className="text-sm text-violet-200 hover:underline">Volver a Inspiración</Link>
-    <h2 id="titulo-comparacion" className="text-2xl font-semibold">Comparación de cuentas</h2>
+    <h2 id="titulo-comparacion" className="text-2xl font-semibold">Comparar competidores en Instagram</h2>
     <p role="note" className="rounded-md border border-amber-500/40 bg-amber-950/30 p-3 text-sm text-amber-100">
       Las métricas mostradas son públicas, pueden estar incompletas y no necesariamente coinciden con las estadísticas internas de Instagram
     </p>
@@ -75,11 +51,11 @@ export async function Comparacion({ cuentaId, registros, parametros }: {
       <input type="hidden" name="vista" value="comparar" />
       <input type="hidden" name="seleccion" value="manual" />
       <fieldset>
-        <legend className="font-medium">Cuentas de Inspiración</legend>
+        <legend className="font-medium">Competidores</legend>
         <div className="mt-2 flex flex-wrap gap-x-5 gap-y-2">
           {registros.map((rival) => <label key={rival.id} className="flex items-center gap-2 text-sm">
             <input name="rival" type="checkbox" value={rival.id} defaultChecked={rivales.includes(rival.id)} />
-            @{rival.username} · {rival.tipo === "competidor" ? "Competidor" : "Referente"}{!rival.activo && " (inactivo)"}
+            @{rival.username}{!rival.activo && " (inactivo)"}
           </label>)}
           {!registros.length && <p className="text-sm text-muted-foreground">Todavía no hay cuentas registradas.</p>}
         </div>

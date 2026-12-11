@@ -100,12 +100,12 @@ export function PanelInspiracion({ registros, redesPorMarca, guardarAction }: {
       </CardContent>
     </Card>}
     <nav aria-label="Tipos de cuentas de Inspiración" className="flex flex-wrap gap-2">
-      {([["competidor", "Competidores"], ["referente", "Inspiración"]] as const).map(([valor, etiqueta]) => (
+      {([["competidor", "Competidores"], ["referente", "Referentes"]] as const).map(([valor, etiqueta]) => (
         <Button key={valor} type="button" variant={tipo === valor ? "default" : "outline"} aria-pressed={tipo === valor}
           onClick={() => { filtrar(valor); abrir(null); cambiarPagina(1); }}>{etiqueta}</Button>
       ))}
     </nav>
-    <h2 className="text-xl font-semibold">{tipo === "competidor" ? "Competidores" : "Inspiración"}</h2>
+    <h2 className="text-xl font-semibold">{tipo === "competidor" ? "Competidores" : "Referentes"}</h2>
     {filtrados.length === 0 ? <p className="rounded-lg border border-white/10 p-4 text-sm text-zinc-400">
       Todavía no hay cuentas en esta subsección.
     </p> : <ul className="grid gap-3 md:grid-cols-2">

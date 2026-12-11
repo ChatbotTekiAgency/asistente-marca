@@ -72,13 +72,16 @@ export function PanelAnalitica({ informe, filtros }: { informe: InformeInstagram
     alcance: publicaciones.some((post) => post.alcance !== null),
   };
   const hayFiltros = filtros.formato || filtros.desde || filtros.hasta;
-  if (!resumen.publicaciones) return (
+  if (!resumen.publicaciones) return <>
     <Bloque titulo={hayFiltros ? "Sin resultados para estos filtros" : "Aún no hay publicaciones"}>
       <p className="text-sm text-zinc-400">
         {hayFiltros ? "Cambia el formato o las fechas para consultar más publicaciones." : "Cuando esta cuenta tenga publicaciones importadas, aparecerán aquí."}
       </p>
     </Bloque>
-  );
+    <Bloque titulo="Mejores publicaciones">
+      <p className="text-sm text-zinc-400">La selección no contiene publicaciones con Me gusta registrados.</p>
+    </Bloque>
+  </>;
 
   const totalPaginas = Math.ceil(resumen.publicaciones / PUBLICACIONES_POR_PAGINA);
   const indicadores = [

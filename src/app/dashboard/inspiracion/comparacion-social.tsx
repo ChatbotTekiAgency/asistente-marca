@@ -5,6 +5,7 @@ import { nombrePlataforma, type PlataformaPublica } from "@/lib/ingesta-social";
 import { filtrosAnalitica } from "@/lib/instagram/filtros-analitica";
 import { fechaPublicacion, numero } from "../analitica/presentacion";
 import { GraficosComparacion } from "./graficos-comparacion";
+import { GraficoRendimiento } from "./grafico-rendimiento";
 
 const ruta = "/dashboard/inspiracion";
 type Rival = { id: string; nombre: string | null; username: string; tipo: "competidor" | "referente" };
@@ -14,23 +15,27 @@ export async function ComparacionSocial({ cuentaId, red, registros, parametros }
   parametros: Record<string, string | string[] | undefined>;
 }) {
   const filtros = filtrosAnalitica.safeParse({ desde: parametros.desde, hasta: parametros.hasta });
-  const [propios, externos, publicaciones] = await Promise.all([
+  const [propios, externos] = await Promise.all([
     leerPerfilesSociales(cuentaId, false),
     leerPerfilesSociales(cuentaId, true),
-    filtros.success ? leerPublicacionesSociales(cuentaId, { ...filtros.data, plataforma: red, limite: null }) : [],
   ]);
   const rivales = new Map(registros.map((rival) => [rival.id, rival]));
+  const perfilesRed = [...propios, ...externos.filter(({ competidorId }) => competidorId && rivales.has(competidorId))]
+    .filter(({ plataforma }) => plataforma === red);
+  const publicaciones = filtros.success && perfilesRed.length
+    ? await leerPublicacionesSociales(cuentaId, { ...filtros.data, plataforma: red, limite: null, perfiles: perfilesRed.map(({ id }) => id) })
+    : [];
   const porPerfil = Map.groupBy(publicaciones, ({ publicacion }) => publicacion.perfilId);
   const redNombre = nombrePlataforma[red];
   const reacciones = red === "facebook" || red === "linkedin" ? "Reacciones" : "Me gusta";
   const metricas = metricasPublicacionSocial(reacciones).filter(({ campo }) =>
     campo !== "guardados" || red === "tiktok" || publicaciones.some(({ captura }) => captura?.guardados != null));
-  const perfiles = [...propios, ...externos].filter((perfil) => perfil.plataforma === red).map((perfil) => {
+  const perfiles = perfilesRed.map((perfil) => {
     const rival = perfil.competidorId ? rivales.get(perfil.competidorId) : undefined;
     const marca = rival?.nombre || rival?.username;
     const filas = porPerfil.get(perfil.id) ?? [];
     const nombre = (marca && marca !== perfil.username ? marca + " · " : "") + "@" + perfil.username;
-    const rol = rival?.tipo ?? perfil.rol;
+    const rol = rival ? "competidor" : "propio";
     const enlace = rival ? ruta + "?" + new URLSearchParams({ red, competidor: rival.id, perfilSocial: perfil.id })
       : rol === "propio" ? "/dashboard/analitica?" + new URLSearchParams({ red, perfilSocial: perfil.id }) : null;
     const informe = resumirPerfilSocial(filas.map(({ publicacion, captura }) => ({
@@ -57,7 +62,7 @@ export async function ComparacionSocial({ cuentaId, red, registros, parametros }
     <th key={etiqueta} scope="col" className="p-2">{etiqueta}</th>)}</tr></thead>;
   return <section className="space-y-5">
     <Link href={ruta} className="text-sm text-violet-200 hover:underline">Volver a Inspiración</Link>
-    <h2 className="text-2xl font-semibold">Comparación en {redNombre}</h2>
+    <h2 className="text-2xl font-semibold">Comparar competidores en {redNombre}</h2>
     <form action={ruta} className="flex flex-wrap items-end gap-3 rounded-lg border p-4 text-sm">
       <input type="hidden" name="vista" value="comparar" />
       <input type="hidden" name="red" value={red} />
@@ -68,9 +73,12 @@ export async function ComparacionSocial({ cuentaId, red, registros, parametros }
       <button className="rounded border p-2">Aplicar filtros</button>
     </form>
     {!filtros.success && <p role="alert" className="text-sm text-red-300">Introduce un intervalo de fechas válido.</p>}
-    {filtros.success && perfiles.length === 0 && <p className="text-sm text-zinc-400">Todavía no hay perfiles vinculados en {redNombre}.</p>}
+    {filtros.success && <GraficoRendimiento metrica={reacciones} cuentas={perfiles.map(({ id, nombre, filas, informe }) => {
+      const reacciones = informe?.totales.find(({ campo }) => campo === "reacciones");
+      return { id, nombre, publicaciones: filas.length, mediana: reacciones?.mediana ?? null, conInteracciones: reacciones?.cobertura ?? 0 };
+    })} />}
     {filtros.success && perfiles.length > 0 && <section className="space-y-3 rounded-lg border p-4">
-      <h3 className="font-semibold">Rendimiento por cuenta</h3>
+      <h3 className="font-semibold">Métricas por perfil</h3>
       <p className="text-sm text-zinc-400">Mediana por publicación y cobertura en la última captura de cada publicación. Seguidores corresponde al último dato observado.</p>
       <div className="overflow-auto"><table className="w-full text-left text-sm">
         {cabecera(["Perfil", "Clasificación", "Publicaciones", ...metricas.map(({ etiqueta }) => etiqueta), "Seguidores", "Engagement"])}
@@ -83,7 +91,7 @@ export async function ComparacionSocial({ cuentaId, red, registros, parametros }
             valor === null ? "Sin datos" : numero(valor) + unidad + " (" + cobertura + "/" + filas.length + ")";
           return <tr key={id} className="border-t">
             <td className="p-2">{enlace ? <Link className="text-violet-200 underline" href={enlace}>{nombre}</Link> : nombre}</td>
-            <td className="p-2">{rol === "propio" ? "Cuenta propia" : rol === "competidor" ? "Competidor" : "Referente"}</td>
+            <td className="p-2">{rol === "propio" ? "Cuenta propia" : "Competidor"}</td>
             <td className="p-2">{numero(filas.length)}</td>
             {metricas.map(({ campo }) => {
               const valores = filas.flatMap(({ captura }) => captura?.[campo] ?? []);

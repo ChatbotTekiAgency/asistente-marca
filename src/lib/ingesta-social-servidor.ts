@@ -1,5 +1,5 @@
 import "server-only";
-import { and, desc, eq, gte, lt, inArray, isNull, or, sql } from "drizzle-orm";
+import { and, desc, eq, gte, lt, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { capturasSociales, competidores, corridasSociales, perfilesSociales, publicacionesSociales } from "@/db/schema";
 import { conBaseTransaccional } from "@/db/transacciones";
@@ -32,6 +32,7 @@ export async function leerPerfilesSociales(cuentaId: string, externo: boolean, c
 
 type FiltrosSociales = {
   plataforma?: PlataformaPublica; perfil?: string; competidorId?: string; externo?: boolean; limite?: number | null; desde?: string; hasta?: string; tipo?: string;
+  perfiles?: string[]; orden?: "reacciones";
 };
 
 function alcancePublicaciones(cuentaId: string, filtros: FiltrosSociales) {
@@ -42,6 +43,7 @@ function alcancePublicaciones(cuentaId: string, filtros: FiltrosSociales) {
       filtros.plataforma ? eq(perfilesSociales.plataforma, filtros.plataforma) : undefined,
       filtros.competidorId ? eq(perfilesSociales.competidorId, filtros.competidorId) : undefined,
       filtros.perfil ? eq(perfilesSociales.id, filtros.perfil) : undefined,
+      filtros.perfiles ? inArray(perfilesSociales.id, filtros.perfiles) : undefined,
       filtros.tipo ? eq(publicacionesSociales.tipo, filtros.tipo) : undefined,
       filtros.desde ? gte(publicacionesSociales.publicadaEn, new Date(filtros.desde + "T05:00:00Z")) : undefined,
       filtros.hasta ? lt(publicacionesSociales.publicadaEn, new Date(Date.parse(filtros.hasta + "T05:00:00Z") + 86_400_000)) : undefined);
@@ -65,8 +67,9 @@ export async function leerPublicacionesSociales(cuentaId: string, filtros: Filtr
     .innerJoin(perfilesSociales, eq(perfilesSociales.id, publicacionesSociales.perfilId))
     .leftJoin(competidores, eq(competidores.id, perfilesSociales.competidorId))
     .leftJoinLateral(captura, sql`true`)
-    .where(alcancePublicaciones(cuentaId, filtros))
-    .orderBy(desc(publicacionesSociales.publicadaEn), desc(publicacionesSociales.id));
+    .where(and(alcancePublicaciones(cuentaId, filtros), filtros.orden === "reacciones" ? isNotNull(captura.reacciones) : undefined))
+    .orderBy(...(filtros.orden === "reacciones" ? [desc(captura.reacciones)] : []),
+      desc(publicacionesSociales.publicadaEn), desc(publicacionesSociales.id));
   return filtros.limite === null ? consulta : consulta.limit(filtros.limite ?? 100);
 }
 

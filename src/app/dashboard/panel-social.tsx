@@ -37,10 +37,11 @@ export async function PanelSocial({ marcaExterna, busqueda, instagram }: {
   const visibles = perfiles.filter((dato) => dato.plataforma === red && (!marcaExterna || dato.competidorId === marcaExterna.id));
   const perfil = visibles.find((dato) => dato.id === perfilSolicitado)?.id ?? visibles[0]?.id;
   const filtros = { plataforma, externo, desde, hasta, tipo, competidorId: marcaExterna?.id };
-  const [filas, muestra] = plataforma && perfil
+  const [filas, muestra, ranking] = plataforma && perfil
     ? await Promise.all([leerPublicacionesSociales(cuenta.id, { ...filtros, perfil }),
-      leerMuestraAnaliticaSocial(cuenta.id, { ...filtros, perfil })])
-    : [[], []];
+      leerMuestraAnaliticaSocial(cuenta.id, { ...filtros, perfil }),
+      externo ? [] : leerPublicacionesSociales(cuenta.id, { ...filtros, perfil, orden: "reacciones", limite: 5 })])
+    : [[], [], []];
   const pendientes = perfiles.flatMap((dato) => dato.plataforma === red && dato.plataforma !== "instagram" && !dato.competidorId
     ? [{ id: dato.id, etiqueta: nombrePlataforma[dato.plataforma] + " · @" + dato.username }] : []);
   const enlace = (query: Record<string, string> = {}) => {
@@ -94,6 +95,23 @@ export async function PanelSocial({ marcaExterna, busqueda, instagram }: {
     </form>}
     {plataforma && perfil && <InformeSocial nombre={nombrePlataforma[plataforma] + " · @" + (visibles.find((dato) => dato.id === perfil)?.username ?? "")}
       etiquetaReacciones={metricas[0].etiqueta} muestra={muestra} />}
+    {plataforma && !externo && <section className="space-y-3 rounded-xl border border-white/10 bg-zinc-900 p-4">
+      <h3 className="text-lg font-semibold">Mejores publicaciones</h3>
+      {ranking.length === 0 ? <p className="text-sm text-zinc-400">
+        {perfil ? "No hay publicaciones con datos de " + metricas[0].etiqueta.toLowerCase() + " en esta selección."
+          : "Vincula un perfil y trae publicaciones para ver el ranking."}
+      </p> : <div className="overflow-x-auto">
+        <table className="w-full text-left text-sm [&_td]:p-2 [&_th]:p-2">
+          <thead><tr><th scope="col">Publicación</th><th scope="col">Formato</th><th scope="col">{metricas[0].etiqueta}</th></tr></thead>
+          <tbody>{ranking.map(({ publicacion, captura }) => <tr key={publicacion.id} className="border-t">
+            <td className="min-w-52 max-w-md"><a className="text-violet-200 hover:underline" href={publicacion.url}
+              target="_blank" rel="noreferrer">{publicacion.texto?.trim().slice(0, 160) || "Ver publicación"}</a></td>
+            <td className="whitespace-nowrap">{formatoSocial[claveFormatoSocial(publicacion.tipo)].nombre}</td>
+            <td>{captura?.reacciones == null ? "Sin datos" : numero.format(captura.reacciones)}</td>
+          </tr>)}</tbody>
+        </table>
+      </div>}
+    </section>}
     {plataforma && perfil && filas.length === 0 && <p className="text-sm text-zinc-400">El perfil seleccionado tiene cero publicaciones para estos filtros.</p>}
     {filas.length > 0 && <div className="overflow-auto">
       {muestra.length > filas.length && <p className="text-sm text-zinc-400">La tabla muestra las {filas.length} publicaciones más recientes de {muestra.length} en la selección.</p>}

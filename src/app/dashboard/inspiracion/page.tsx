@@ -32,6 +32,7 @@ async function Contenido({ searchParams }: { searchParams: Busqueda }) {
   if (!registros) return <p role="alert" className="text-sm text-red-300">No se pudieron cargar las cuentas de Inspiración. Recarga para reintentar.</p>;
   const parametros = await searchParams;
   if (parametros.vista === "comparar") {
+    const competidores = registros.filter(({ tipo }) => tipo === "competidor");
     const red = plataformaPublica.safeParse(parametros.red).data;
     const fechas = Object.fromEntries(["desde", "hasta"].flatMap((campo) => {
       const valor = z.iso.date().safeParse(parametros[campo]);
@@ -39,8 +40,8 @@ async function Contenido({ searchParams }: { searchParams: Busqueda }) {
     }));
     return <>
       <SelectorRedSocial red={red ?? "instagram"} ruta="/dashboard/inspiracion" parametros={{ vista: "comparar", ...fechas }} />
-      {red ? <ComparacionSocial cuentaId={cuenta.id} red={red} registros={registros} parametros={parametros} />
-        : <Comparacion cuentaId={cuenta.id} registros={registros} parametros={parametros} />}
+      {red ? <ComparacionSocial cuentaId={cuenta.id} red={red} registros={competidores} parametros={parametros} />
+        : <Comparacion cuentaId={cuenta.id} registros={competidores} parametros={parametros} />}
     </>;
   }
   const { competidor, pagina: entradaPagina } = parametros;
@@ -72,7 +73,7 @@ async function Contenido({ searchParams }: { searchParams: Busqueda }) {
   }
   return <>
     {competidor !== undefined && <p role="alert" className="text-sm text-red-300">La cuenta de Inspiración no está disponible para la cuenta activa.</p>}
-    <Link href="/dashboard/inspiracion?vista=comparar" className="inline-block rounded-md bg-violet-200 px-4 py-2 text-sm font-medium text-zinc-950">Comparar rendimiento</Link>
+    <Link href="/dashboard/inspiracion?vista=comparar" className="inline-block rounded-md bg-violet-200 px-4 py-2 text-sm font-medium text-zinc-950">Comparar competidores</Link>
     <PanelInspiracion key={cuenta.id} registros={registros} redesPorMarca={redesPorMarca}
       guardarAction={guardarCompetidor.bind(null, cuenta.id)} />
   </>;
