@@ -66,6 +66,7 @@ export function PanelAnalitica({ informe, filtros }: { informe: InformeInstagram
   const { resumen, formatos: porFormato, meses, ranking, publicaciones, pagina } = informe;
   const disponibles = {
     likes: publicaciones.some((post) => post.likes !== null),
+    comentarios: publicaciones.some((post) => post.comentarios !== null),
     reproducciones: publicaciones.some((post) => post.reproducciones !== null),
     engagement: publicaciones.some((post) => calcularEngagement(post.likes, post.seguidores) !== null),
     alcance: publicaciones.some((post) => post.alcance !== null),
@@ -83,6 +84,7 @@ export function PanelAnalitica({ informe, filtros }: { informe: InformeInstagram
   const indicadores = [
     { titulo: "Publicaciones", valor: resumen.publicaciones, nota: `${numero(resumen.frecuenciaMensual)} por mes en promedio` },
     { titulo: "Me gusta", valor: resumen.likes, nota: `Datos en ${numero(resumen.conLikes)} de ${numero(resumen.publicaciones)} publicaciones` },
+    { titulo: "Comentarios", valor: resumen.comentarios, nota: `Datos en ${numero(resumen.conComentarios)} de ${numero(resumen.publicaciones)} publicaciones` },
     { titulo: "Reproducciones", valor: resumen.reproducciones, nota: `Datos en ${numero(resumen.conReproducciones)} de ${numero(resumen.publicaciones)} publicaciones` },
     { titulo: "Mediana de Me gusta", valor: resumen.mediana, nota: `Datos completos en ${numero(resumen.conInteracciones)} de ${numero(resumen.publicaciones)} publicaciones` },
   ];
@@ -159,6 +161,7 @@ export function PanelAnalitica({ informe, filtros }: { informe: InformeInstagram
         <Tabla nombre="Publicaciones filtradas"
           columnas={["Publicación", "Formato", "Fecha",
             ...(disponibles.likes ? ["Me gusta"] : []),
+            ...(disponibles.comentarios ? ["Comentarios"] : []),
             ...(disponibles.reproducciones ? ["Reproducciones"] : []),
             ...(disponibles.engagement ? ["Engagement"] : []),
             ...(disponibles.alcance ? ["Alcance"] : [])]}>
@@ -168,6 +171,7 @@ export function PanelAnalitica({ informe, filtros }: { informe: InformeInstagram
               <td className="whitespace-nowrap">{formatos[post.tipo].nombre}</td>
               <td className="whitespace-nowrap">{fechaPublicacion(post.publicadaEn)}</td>
               {disponibles.likes && <td className="whitespace-nowrap">{numero(post.likes)}</td>}
+              {disponibles.comentarios && <td className="whitespace-nowrap">{numero(post.comentarios)}</td>}
               {disponibles.reproducciones && <td className="whitespace-nowrap">{numero(post.reproducciones)}</td>}
               {disponibles.engagement &&
                 <td className="whitespace-nowrap">{engagement(post)}</td>}

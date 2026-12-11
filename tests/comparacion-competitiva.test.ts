@@ -57,7 +57,8 @@ test("compara el mismo período con últimas capturas, cobertura, aislamiento y 
   assert.equal(competidora.publicaciones, 2);
   assert.equal(competidora.ritmo, 1);
   assert.equal(competidora.conInteracciones, 1);
-  assert.equal(competidora.conComentarios, 0);
+  assert.equal(competidora.conComentarios, 2);
+  assert.equal(competidora.comentarios, "0");
   assert.equal(competidora.mediana, 0);
   assert.equal(competidora.reproducciones, "0");
   assert.equal(sinPosts.publicaciones, 0);

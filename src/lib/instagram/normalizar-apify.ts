@@ -29,6 +29,7 @@ const publicacion = z.object({
   alcance: metrica.nullable().catch(null).optional(),
   reach: metrica.nullable().catch(null).optional(),
   likesCount: metrica.nullable().catch(null).optional(),
+  commentsCount: metrica.nullable().catch(null).optional(),
   videoPlayCount: metrica.nullable().catch(null).optional(),
 }).refine(({ url, shortCode }) => {
   const enlace = new URL(url);
@@ -79,7 +80,7 @@ export function normalizarApify(dataset: unknown, username: string) {
         seguidores: dato.ownerFollowersCount ?? null,
         alcance: dato.alcance ?? dato.reach ?? null,
         likes: dato.likesCount ?? null,
-        comentarios: null,
+        comentarios: dato.commentsCount ?? null,
         reproducciones: dato.videoPlayCount ?? null,
       },
     }];

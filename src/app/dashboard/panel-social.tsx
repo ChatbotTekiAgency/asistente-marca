@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { z } from "zod";
 import { getCuentaActiva } from "@/lib/accounts/active-account";
-import { claveFormatoSocial, formatoSocial } from "@/lib/analitica-social";
+import { claveFormatoSocial, formatoSocial, metricasPublicacionSocial } from "@/lib/analitica-social";
 import { configuracionSocial, leerMuestraAnaliticaSocial, leerPerfilesSociales, leerPublicacionesSociales } from "@/lib/ingesta-social-servidor";
 import { nombrePlataforma, plataformaPublica } from "@/lib/ingesta-social";
 import { calcularEngagement } from "@/lib/instagram/engagement";
@@ -50,9 +50,7 @@ export async function PanelSocial({ marcaExterna, busqueda, instagram }: {
   };
   const usuarioInstagram = marcaExterna?.username ?? cuenta.username;
   const metricas = [
-    { campo: "reacciones", etiqueta: red === "facebook" || red === "linkedin" ? "Reacciones" : "Me gusta" },
-    { campo: "compartidos", etiqueta: "Compartidos" },
-    { campo: "reproducciones", etiqueta: "Reproducciones", red: "tiktok" },
+    ...metricasPublicacionSocial(red === "facebook" || red === "linkedin" ? "Reacciones" : "Me gusta"),
     { campo: "seguidores", etiqueta: "Seguidores" },
   ] as const;
   const metricasVisibles = metricas.filter(({ campo }) => filas.some(({ captura }) => captura?.[campo] != null));

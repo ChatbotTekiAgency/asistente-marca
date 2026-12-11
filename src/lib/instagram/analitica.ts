@@ -15,6 +15,8 @@ type Cobertura = {
 
 export type ResumenAnalitica = Cobertura & {
   likes: string | null;
+  comentarios: string | null;
+  conComentarios: number;
   reproducciones: string | null;
   mediana: number | null;
   frecuenciaMensual: number | null;
@@ -40,7 +42,7 @@ export type MesAnalitica = Record<FormatoInstagram, number> & {
 export type PublicacionAnalitica = {
   id: string; shortcode: string; tipo: FormatoInstagram; url: string; caption: string | null;
   publicadaEn: string; likes: string | null; reproducciones: string | null; interacciones: string | null;
-  seguidores: string | null; alcance: string | null;
+  seguidores: string | null; alcance: string | null; comentarios: string | null;
 };
 
 export type InformeInstagram = {
@@ -81,7 +83,8 @@ export async function consultarAnaliticaInstagram<T extends PgQueryResultHKT>(
       SELECT *, date_trunc('month', publicada_en AT TIME ZONE ${ZONA}) AS mes
       FROM cuenta WHERE ${sql.join(condiciones, sql` AND `)}
     ), resumen AS (
-      SELECT ${cobertura}, sum(likes)::text AS likes,
+      SELECT ${cobertura}, sum(likes)::text AS likes, sum(comentarios)::text AS comentarios,
+        count(comentarios) AS "conComentarios",
         sum(reproducciones)::text AS reproducciones, ${mediana} AS mediana,
         min(publicada_en) AS "primeraPublicacion", max(publicada_en) AS "ultimaPublicacion"
       FROM filtradas
@@ -109,7 +112,7 @@ export async function consultarAnaliticaInstagram<T extends PgQueryResultHKT>(
       SELECT id, publicada_en, interacciones, jsonb_build_object(
         'id', id, 'shortcode', shortcode, 'tipo', tipo, 'url', url, 'caption', left(caption, 160),
         'publicadaEn', publicada_en,
-        'likes', likes::text, 'reproducciones', reproducciones::text,
+        'likes', likes::text, 'comentarios', comentarios::text, 'reproducciones', reproducciones::text,
         'interacciones', interacciones::text, 'seguidores', seguidores::text, 'alcance', alcance::text
       ) AS post FROM filtradas
     ), navegacion AS (

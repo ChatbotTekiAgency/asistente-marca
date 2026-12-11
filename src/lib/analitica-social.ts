@@ -7,7 +7,20 @@ export type MuestraSocial = {
   compartidos: number | null;
   reproducciones: number | null;
   seguidores: number | null;
+  comentarios?: number | null;
+  guardados?: number | null;
+  capturadaEn?: Date | null;
 };
+
+export function metricasPublicacionSocial(reacciones: string) {
+  return [
+    { campo: "reacciones", etiqueta: reacciones },
+    { campo: "comentarios", etiqueta: "Comentarios" },
+    { campo: "compartidos", etiqueta: "Compartidos" },
+    { campo: "reproducciones", etiqueta: "Reproducciones" },
+    { campo: "guardados", etiqueta: "Guardados" },
+  ] as const;
+}
 
 export const formatoSocial = {
   carrusel: { nombre: "Carrusel", color: "#a78bfa" },
@@ -48,8 +61,7 @@ export function resumirPerfilSocial(muestra: MuestraSocial[]) {
     if (!primera || fila.publicadaEn < primera) primera = fila.publicadaEn;
     if (!ultima || fila.publicadaEn > ultima) ultima = fila.publicadaEn;
   }
-  const campos = ["reacciones", "compartidos", "reproducciones"] as const;
-  const totales = campos.map((campo) => {
+  const totales = metricasPublicacionSocial("Me gusta").map(({ campo }) => {
     const valores = muestra.flatMap((fila) => fila[campo] ?? []);
     return { campo, total: valores.reduce((a, b) => a + b, 0), cobertura: valores.length,
       mediana: campo === "reacciones" ? medianaSocial(valores) : null };
@@ -58,9 +70,14 @@ export function resumirPerfilSocial(muestra: MuestraSocial[]) {
   const series = [...formatos].map(([tipo, cantidad]) => ({ tipo, cantidad, ...formatoSocial[tipo] }));
   const meses = [...grupos].sort(([a], [b]) => a.localeCompare(b)).map(([mes, grupo]) => ({
     ...Object.fromEntries(series.map(({ tipo }) => [tipo, grupo.formatos[tipo] ?? 0])),
-    mes, mediana: medianaSocial(grupo.reacciones),
+    mes, publicaciones: Object.values(grupo.formatos).reduce((total, cantidad) => total + cantidad, 0),
+    mediana: medianaSocial(grupo.reacciones),
   }));
   if (!primera || !ultima) return null;
-  return { publicaciones: muestra.length, primera, ultima, totales, series, meses,
+  const ultimaCaptura = muestra.reduce<MuestraSocial | null>((previa, fila) => {
+    if (fila.seguidores === null || !fila.capturadaEn) return previa;
+    return !previa?.capturadaEn || fila.capturadaEn > previa.capturadaEn ? fila : previa;
+  }, null);
+  return { publicaciones: muestra.length, primera, ultima, totales, series, meses, ultimaCaptura,
     engagement: medianaSocial(engagement), coberturaEngagement: engagement.length };
 }

@@ -33,9 +33,13 @@ async function Contenido({ searchParams }: { searchParams: Busqueda }) {
   const parametros = await searchParams;
   if (parametros.vista === "comparar") {
     const red = plataformaPublica.safeParse(parametros.red).data;
+    const fechas = Object.fromEntries(["desde", "hasta"].flatMap((campo) => {
+      const valor = z.iso.date().safeParse(parametros[campo]);
+      return valor.success ? [[campo, valor.data]] : [];
+    }));
     return <>
-      <SelectorRedSocial red={red ?? "instagram"} ruta="/dashboard/inspiracion" parametros={{ vista: "comparar" }} />
-      {red ? <ComparacionSocial cuentaId={cuenta.id} red={red} />
+      <SelectorRedSocial red={red ?? "instagram"} ruta="/dashboard/inspiracion" parametros={{ vista: "comparar", ...fechas }} />
+      {red ? <ComparacionSocial cuentaId={cuenta.id} red={red} registros={registros} parametros={parametros} />
         : <Comparacion cuentaId={cuenta.id} registros={registros} parametros={parametros} />}
     </>;
   }

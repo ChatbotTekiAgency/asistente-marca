@@ -12,6 +12,7 @@ type Interacciones = { publicaciones: number; conInteracciones: number; mediana:
 export type CuentaComparada = Interacciones & {
   id: string; nombre: string; propia: boolean; ritmo: number | null; ultimaPublicacion: string | null;
   ultimaCaptura: string | null; conLikes: number; conComentarios: number; videos: number;
+  comentarios: string | null;
   videosConReproducciones: number; reproducciones: string | null; medianaReproducciones: number | null;
 };
 export type InformeComparacion = {
@@ -72,7 +73,7 @@ export async function consultarComparacionCompetitiva<T extends PgQueryResultHKT
       SELECT s.id, s.nombre, s.propia, ${estadisticas},
         count(b.id)::numeric / nullif(periodo.meses, 0) AS ritmo,
         max(b.publicada_en) AS "ultimaPublicacion", max(b.capturada_en) AS "ultimaCaptura",
-        count(likes)::int AS "conLikes", count(comentarios)::int AS "conComentarios",
+        count(likes)::int AS "conLikes", count(comentarios)::int AS "conComentarios", sum(comentarios)::text AS comentarios,
         count(b.id) FILTER (WHERE tipo='video')::int AS videos,
         count(reproducciones) FILTER (WHERE tipo='video')::int AS "videosConReproducciones",
         (sum(reproducciones) FILTER (WHERE tipo='video'))::text AS reproducciones,

@@ -551,6 +551,8 @@ export const capturasSociales = pgTable("capturas_sociales", {
   corridaId: text("corrida_id").notNull(),
   capturadaEn: timestamp("capturada_en", { withTimezone: true }).notNull(),
   reacciones: bigint("reacciones", { mode: "number" }),
+  comentarios: bigint("comentarios", { mode: "number" }),
+  guardados: bigint("guardados", { mode: "number" }),
   compartidos: bigint("compartidos", { mode: "number" }),
   reproducciones: bigint("reproducciones", { mode: "number" }),
   seguidores: bigint("seguidores", { mode: "number" }),

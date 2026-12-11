@@ -7,10 +7,11 @@ import { formatos, periodo } from "../analitica/presentacion";
 const colores = ["#a78bfa", "#2dd4bf", "#fbbf24", "#60a5fa", "#f472b6", "#a3e635"];
 const estiloTooltip = { background: "#18181b", border: "1px solid #52525b", color: "#fafafa" };
 
-export function GraficosComparacion({ cuentas, actividad, formatos: distribucion }: {
+export function GraficosComparacion({ cuentas, actividad, formatos: distribucion, etiquetasFormato = formatos }: {
   cuentas: { id: string; nombre: string }[];
   actividad: InformeComparacion["actividad"];
-  formatos: Pick<InformeComparacion["formatos"][number], "cuentaId" | "tipo" | "publicaciones">[];
+  formatos: { cuentaId: string; tipo: string; publicaciones: number }[];
+  etiquetasFormato?: Record<string, { nombre: string; color: string }>;
 }) {
   if (!actividad.length) return null;
 
@@ -23,7 +24,8 @@ export function GraficosComparacion({ cuentas, actividad, formatos: distribucion
   for (const mes of meses.values()) {
     for (const cuenta of cuentas) mes[cuenta.id] ??= 0;
   }
-  const porFormato = new Map(cuentas.map(({ id, nombre }) => [id, { nombre, carrusel: 0, imagen: 0, video: 0 }]));
+  const ceros = Object.fromEntries(Object.keys(etiquetasFormato).map((tipo) => [tipo, 0]));
+  const porFormato = new Map(cuentas.map(({ id, nombre }) => [id, { ...ceros, nombre } as Record<string, string | number>]));
   for (const fila of distribucion) {
     const cuenta = porFormato.get(fila.cuentaId);
     if (cuenta) cuenta[fila.tipo] = fila.publicaciones;
@@ -41,7 +43,7 @@ export function GraficosComparacion({ cuentas, actividad, formatos: distribucion
             <YAxis width={34} allowDecimals={false} tick={{ fill: "#d4d4d8" }} />
             <Tooltip contentStyle={estiloTooltip} />
             <Legend />
-            {cuentas.map((cuenta, indice) => <Bar key={cuenta.id} dataKey={cuenta.id} name={cuenta.nombre} fill={colores[indice]} />)}
+            {cuentas.map((cuenta, indice) => <Bar key={cuenta.id} dataKey={cuenta.id} name={cuenta.nombre} fill={colores[indice % colores.length]} />)}
           </BarChart>
         </ResponsiveContainer>
       </div>
@@ -56,7 +58,7 @@ export function GraficosComparacion({ cuentas, actividad, formatos: distribucion
             <YAxis width={34} allowDecimals={false} tick={{ fill: "#d4d4d8" }} />
             <Tooltip contentStyle={estiloTooltip} />
             <Legend />
-            {Object.entries(formatos).map(([tipo, formato]) =>
+            {Object.entries(etiquetasFormato).map(([tipo, formato]) =>
               <Bar key={tipo} dataKey={tipo} name={formato.nombre} fill={formato.color} stackId="formatos" />)}
           </BarChart>
         </ResponsiveContainer>

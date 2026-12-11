@@ -108,7 +108,7 @@ export async function Comparacion({ cuentaId, registros, parametros }: {
             <p>Mediana de Me gusta · <strong>{numero(cuenta.mediana)}</strong></p>
             <p>Promedio de Me gusta · {numero(cuenta.promedio)}</p>
             <p>Cobertura de Me gusta · {cuenta.conInteracciones}/{cuenta.publicaciones}</p>
-            <p>Me gusta · {cuenta.conLikes}/{cuenta.publicaciones} · Comentarios · {cuenta.conComentarios}/{cuenta.publicaciones}</p>
+            <p>Comentarios · {numero(cuenta.comentarios)} · {cuenta.conComentarios}/{cuenta.publicaciones} con datos</p>
             <p>Reproducciones · {numero(cuenta.reproducciones)}</p>
             <p>Mediana de reproducciones por video · {numero(cuenta.medianaReproducciones)}</p>
             <p>Videos con dato de reproducciones · {cuenta.videosConReproducciones}/{cuenta.videos}</p>
@@ -134,7 +134,7 @@ export async function Comparacion({ cuentaId, registros, parametros }: {
           <td>{nombres.get(fila.cuentaId)}</td><td>{formatos[fila.tipo].nombre}</td><td>{fechaPublicacion(fila.publicadaEn)}</td>
           <td>{numero(fila.interacciones)}</td><td>{fechaCaptura(fila.capturadaEn)}</td>
         </tr>)}</tbody>
-      </table></div> : <p className="text-sm text-muted-foreground">No hay publicaciones con ambas métricas de interacción disponibles.</p>}
+      </table></div> : <p className="text-sm text-muted-foreground">No hay publicaciones con Me gusta disponibles.</p>}
       {paginas > 1 && <nav aria-label="Páginas de publicaciones destacadas" className="flex flex-wrap gap-4 text-sm">
         {informe.pagina > 1 && <Link href={enlacePagina(informe.pagina - 1)} className="underline">Anterior</Link>}
         <span>Página {informe.pagina} de {paginas} · {informe.totalDestacadas} publicaciones</span>

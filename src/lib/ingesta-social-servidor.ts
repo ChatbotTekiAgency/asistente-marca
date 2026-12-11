@@ -31,11 +31,12 @@ export async function leerPerfilesSociales(cuentaId: string, externo: boolean, c
 }
 
 type FiltrosSociales = {
-  plataforma?: PlataformaPublica; perfil?: string; competidorId?: string; externo?: boolean; limite?: number; desde?: string; hasta?: string; tipo?: string;
+  plataforma?: PlataformaPublica; perfil?: string; competidorId?: string; externo?: boolean; limite?: number | null; desde?: string; hasta?: string; tipo?: string;
 };
 
 function alcancePublicaciones(cuentaId: string, filtros: FiltrosSociales) {
   return and(eq(perfilesSociales.cuentaId, cuentaId),
+      isNull(perfilesSociales.archivadoEn),
       inArray(perfilesSociales.rol, filtros.externo === undefined ? ["propio","competidor","referente"]
         : filtros.externo ? ["competidor","referente"] : ["propio"]),
       filtros.plataforma ? eq(perfilesSociales.plataforma, filtros.plataforma) : undefined,
@@ -54,25 +55,27 @@ function ultimaCapturaSocial() {
 
 export async function leerPublicacionesSociales(cuentaId: string, filtros: FiltrosSociales = {}) {
   const captura = ultimaCapturaSocial();
-  return db.select({
+  const consulta = db.select({
     publicacion: publicacionesSociales, plataforma: perfilesSociales.plataforma,
     username: perfilesSociales.username, rol: sql<"propio" | "competidor" | "referente">`coalesce(${competidores.tipo}, ${perfilesSociales.rol})`,
     marcaExterna: competidores.nombre, cuentaExterna: competidores.username,
     captura: { capturadaEn: captura.capturadaEn, reacciones: captura.reacciones, compartidos: captura.compartidos,
-      reproducciones: captura.reproducciones, seguidores: captura.seguidores },
+      reproducciones: captura.reproducciones, seguidores: captura.seguidores, comentarios: captura.comentarios, guardados: captura.guardados },
   }).from(publicacionesSociales)
     .innerJoin(perfilesSociales, eq(perfilesSociales.id, publicacionesSociales.perfilId))
     .leftJoin(competidores, eq(competidores.id, perfilesSociales.competidorId))
     .leftJoinLateral(captura, sql`true`)
     .where(alcancePublicaciones(cuentaId, filtros))
-    .orderBy(desc(publicacionesSociales.publicadaEn), desc(publicacionesSociales.id)).limit(filtros.limite ?? 100);
+    .orderBy(desc(publicacionesSociales.publicadaEn), desc(publicacionesSociales.id));
+  return filtros.limite === null ? consulta : consulta.limit(filtros.limite ?? 100);
 }
 
 export async function leerMuestraAnaliticaSocial(cuentaId: string, filtros: FiltrosSociales & { perfil: string }) {
   const captura = ultimaCapturaSocial();
   return db.select({ publicadaEn: publicacionesSociales.publicadaEn, tipo: publicacionesSociales.tipo,
     reacciones: captura.reacciones, compartidos: captura.compartidos, reproducciones: captura.reproducciones,
-    seguidores: captura.seguidores }).from(publicacionesSociales)
+    seguidores: captura.seguidores, comentarios: captura.comentarios, guardados: captura.guardados,
+    capturadaEn: captura.capturadaEn }).from(publicacionesSociales)
     .innerJoin(perfilesSociales, eq(perfilesSociales.id, publicacionesSociales.perfilId))
     .leftJoinLateral(captura, sql`true`).where(alcancePublicaciones(cuentaId, filtros));
 }
@@ -119,12 +122,12 @@ export async function capturarPerfilSocial(cuentaId: string, perfilId: string, c
       const externoId = [...filas.values()].find((fila) => fila.perfilExterno)?.perfilExterno;
       if (externoId && !perfil.externoId) await tx.update(perfilesSociales).set({ externoId }).where(filtro);
       for (const fila of filas.values()) {
-        const { idExterno, url, publicadaEn, texto, tipo, medios, reacciones, compartidos, reproducciones, seguidores } = fila;
+        const { idExterno, url, publicadaEn, texto, tipo, medios, reacciones, compartidos, reproducciones, seguidores, comentarios, guardados } = fila;
         const [publicacion] = await tx.insert(publicacionesSociales).values({ perfilId, externoId: idExterno, url, publicadaEn, texto, tipo, medios })
           .onConflictDoUpdate({ target: [publicacionesSociales.perfilId, publicacionesSociales.externoId], set: { url, texto, tipo, medios } })
           .returning({ id: publicacionesSociales.id });
         await tx.insert(capturasSociales).values({
-          publicacionId: publicacion.id, corridaId: run.id, capturadaEn: iniciadaEn, reacciones, compartidos, reproducciones, seguidores,
+          publicacionId: publicacion.id, corridaId: run.id, capturadaEn: iniciadaEn, reacciones, compartidos, reproducciones, seguidores, comentarios, guardados,
         }).onConflictDoNothing();
       }
     }));

@@ -148,6 +148,13 @@
       "when": 1796945251584,
       "tag": "0020_retiro_cuentas_y_perfiles",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1796948535722,
+      "tag": "0021_metricas_sociales_ampliadas",
+      "breakpoints": true
     }
   ]
 }

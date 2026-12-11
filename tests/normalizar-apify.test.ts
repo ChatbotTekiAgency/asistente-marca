@@ -26,7 +26,7 @@ test("mapea un carrusel, sin guardar sus diapositivas ni comentarios", () => {
       publicadaEn: new Date("2026-02-17T17:00:00.000Z"),
       imagenOrigenUrl: "https://images.example.test/foto.jpg",
     },
-    metricas: { likes: 0, comentarios: null, reproducciones: null, seguidores: 500, alcance: 27 },
+    metricas: { likes: 0, comentarios: 5, reproducciones: null, seguidores: 500, alcance: 27 },
   }]);
 });
 

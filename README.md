@@ -25,9 +25,11 @@ En producción, el tope por corrida es USD 0,25 para Instagram y Facebook y USD 
 
 Para consultar un perfil propio, elige la cuenta en el encabezado y la red en Analítica. Si hay varios perfiles en esa red, selecciona el que quieres consultar. Para un competidor o referente, abre **Publicaciones y redes** en su ficha de Inspiración y elige la red.
 
-El informe muestra el número de publicaciones, las fechas de la primera y la última publicación de la selección, la distribución por formato y la actividad mensual. Las tarjetas incorporan totales de Me gusta o reacciones, compartidos y reproducciones según los datos guardados. Cuando hay datos suficientes, también muestran medianas de reacciones o Me gusta y de engagement. Cada indicador informa su cobertura.
+El informe muestra el número de publicaciones, las fechas de la primera y la última publicación de la selección, la distribución por formato y la actividad mensual. Los indicadores usan los datos guardados de Me gusta o reacciones, comentarios o respuestas, compartidos, reproducciones y guardados, según la red. También muestran la mediana de engagement y, en los informes de perfiles sociales, el último dato de seguidores cuando está disponible. Cada indicador de publicaciones informa su cobertura.
 
 En Analítica, los filtros de fecha y formato recalculan los indicadores, los gráficos y el listado del perfil seleccionado. El informe usa toda la selección y la tabla de Facebook, TikTok, LinkedIn y X muestra hasta las 100 publicaciones más recientes. Los gráficos y los indicadores usan la última captura de cada publicación. Los valores ausentes quedan fuera de los cálculos y los ceros registrados se conservan. Las comparaciones se hacen dentro de una misma plataforma.
+
+En **Inspiración → Comparar rendimiento**, elige una red y un intervalo. La comparación muestra rendimiento por cuenta, publicaciones por mes y por formato, y publicaciones destacadas. Facebook, TikTok, LinkedIn y X incluyen los perfiles vinculados aunque todavía no tengan capturas. La tabla indica la cobertura de las medianas y muestra los datos ausentes como **Sin datos**. Los comentarios y guardados que falten en capturas anteriores pueden aparecer tras una nueva captura manual.
 
 El engagement se calcula como Me gusta o reacciones ÷ seguidores × 100 cuando ambos valores vienen de la misma captura y el número de seguidores es mayor que cero. La captura propia de Instagram consulta los seguidores públicos del perfil en Apify. Las reproducciones y el alcance corresponden a métricas distintas. Si falta el alcance, la aplicación lo indica cuando corresponde. Los medios importados se conservan como enlaces al origen.
 
@@ -48,7 +50,7 @@ Las migraciones se versionan en drizzle/. Aplica las pendientes con npm run db:m
 
 ## Producción
 
-El esquema activo de Neon tiene las 21 migraciones de Drizzle aplicadas, desde 0000 hasta 0020. El despliegue de la analítica por perfil utiliza ese esquema.
+El esquema incluye las migraciones de Drizzle desde 0000 hasta 0021. La 0021 agrega campos opcionales de comentarios y guardados a las capturas de redes sociales.
 
 En producción se verificaron los informes con datos guardados de Facebook y TikTok de MundoYamaha, LinkedIn de btodigital, X de Símbolo Agencia Digital e Instagram de 20S Agencia. Un filtro de un día para Facebook devolvió una publicación en el resumen y en la tabla. La verificación incluyó la vista móvil. Pasaron las 38 pruebas, ESLint, TypeScript y la compilación.
 

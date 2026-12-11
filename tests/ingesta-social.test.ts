@@ -19,6 +19,8 @@ test("conserva ceros y desconoce alcance y campos ausentes al normalizar resulta
   assert.equal(resultado?.reacciones, 0);
   assert.equal(resultado?.seguidores, 36);
   assert.equal(resultado?.compartidos, null);
+  assert.equal(resultado?.comentarios, 12);
+  assert.equal(resultado?.guardados, null);
   assert.equal(Object.hasOwn(resultado ?? {}, "alcance"), false);
   assert.equal(normalizarPublicacion("facebook", "otra", {
     postId: "1", pageName: "yamahamundoyamaha", url: "https://www.facebook.com/yamahamundoyamaha/posts/1",
@@ -31,6 +33,7 @@ test("usa la compañía autora y los campos publicados del adaptador de LinkedIn
     posted_at: "2026-12-01T00:00:00.000Z", author: { linkedinUrl: "https://www.linkedin.com/company/apify", followers: 18 },
     engagement: { likes: 1, comments: 12, shares: null } };
   assert.equal(normalizarPublicacion("linkedin", "apify", base)?.reacciones, 1);
+  assert.equal(normalizarPublicacion("linkedin", "apify", base)?.comentarios, 12);
   assert.equal(normalizarPublicacion("linkedin", "otra", base), null);
 });
 
@@ -46,6 +49,6 @@ test("resume toda la selección por mes de Bogotá y distingue ceros de datos au
   assert.equal(informe?.publicaciones, 104);
   assert.deepEqual(informe?.meses.map(({ mes, mediana }) => [mes, mediana]), [["2026-03", 0], ["2026-04", 4]]);
   assert.deepEqual(informe?.totales[0], { campo: "reacciones", total: 4, cobertura: 2, mediana: 2 });
-  assert.equal(informe?.totales[1].cobertura, 0);
+  assert.equal(informe?.totales.find(({ campo }) => campo === "compartidos")?.cobertura, 0);
   assert.equal(informe?.engagement, 20);
 });

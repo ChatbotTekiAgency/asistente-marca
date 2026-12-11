@@ -1,5 +1,5 @@
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { resumirPerfilSocial, type MuestraSocial } from "@/lib/analitica-social";
+import { metricasPublicacionSocial, resumirPerfilSocial, type MuestraSocial } from "@/lib/analitica-social";
 import { Distribucion, PublicacionesPorMes } from "./analitica/graficos";
 import { fechaPublicacion, numero } from "./analitica/presentacion";
 
@@ -8,7 +8,7 @@ export function InformeSocial({ nombre, etiquetaReacciones, muestra }: {
 }) {
   const informe = resumirPerfilSocial(muestra);
   if (!informe) return null;
-  const etiquetas = { reacciones: etiquetaReacciones, compartidos: "Compartidos", reproducciones: "Reproducciones" };
+  const etiquetas = new Map(metricasPublicacionSocial(etiquetaReacciones).map(({ campo, etiqueta }) => [campo, etiqueta]));
   const etiquetaMediana = "Mediana de " + etiquetaReacciones.toLowerCase();
   const indicadores = [
     { titulo: "Publicaciones", valor: numero(informe.publicaciones), nota: "En esta selección" },
@@ -16,10 +16,12 @@ export function InformeSocial({ nombre, etiquetaReacciones, muestra }: {
       if (!cobertura) return [];
       const nota = "Datos en " + numero(cobertura) + " de " + numero(informe.publicaciones) + " publicaciones";
       return [
-        { titulo: etiquetas[campo], valor: numero(total), nota },
+        { titulo: etiquetas.get(campo), valor: numero(total), nota },
         ...(mediana === null ? [] : [{ titulo: etiquetaMediana, valor: numero(mediana), nota }]),
       ];
     }),
+    ...(informe.ultimaCaptura ? [{ titulo: "Seguidores", valor: numero(informe.ultimaCaptura.seguidores),
+      nota: "Último dato observado · " + fechaPublicacion(informe.ultimaCaptura.capturadaEn ?? null) }] : []),
     ...(informe.engagement === null ? [] : [{
       titulo: "Mediana de engagement", valor: numero(informe.engagement) + " %",
       nota: "Datos en " + numero(informe.coberturaEngagement) + " de " + numero(informe.publicaciones) + " publicaciones",

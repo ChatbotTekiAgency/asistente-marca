@@ -159,7 +159,7 @@ test("aísla la ingesta, conserva NULL e historial, reutiliza datasets y soporta
   assert.equal(lista.total, 2);
   const primera = lista.listado.find((p) => p.shortcode === "Rival_1");
   assert.equal(primera?.likes, null);
-  assert.equal(primera?.comentarios, null);
+  assert.equal(primera?.comentarios, 0);
   assert.ok(!JSON.stringify(lista).includes("Texto sintético que debe descartarse"));
   const nuevo = [{ ...(datos[0] as object), likesCount: 12 }, { ...(datos[1] as object),
     id: "103", shortCode: "Rival_3", url: "https://www.instagram.com/p/Rival_3/" }];

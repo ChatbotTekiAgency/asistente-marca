@@ -7,7 +7,7 @@ import { consultarAnaliticaInstagram } from "../src/lib/instagram/analitica.ts";
 import { filtrosAnalitica } from "../src/lib/instagram/filtros-analitica.ts";
 import { crearBaseDePruebas } from "./chat-db.ts";
 
-test("usa la última captura, ignora comentarios y calcula medianas y engagement por cuenta", async (t) => {
+test("muestra comentarios por separado y calcula medianas y engagement con Me gusta por cuenta", async (t) => {
   const { client, db, cuenta } = await crearBaseDePruebas();
   t.after(() => client.close());
   const [marca, otra, vacia] = await Promise.all([cuenta("marca"), cuenta("otra"), cuenta("vacia")]);
@@ -34,7 +34,7 @@ test("usa la última captura, ignora comentarios y calcula medianas y engagement
   const informe = await consultarAnaliticaInstagram(db, marca, filtrosAnalitica.parse({ orden: "interacciones" }));
   assert.deepEqual(informe.resumen, {
     publicaciones: 4, conLikes: 2, conReproducciones: 1, conInteracciones: 2,
-    likes: "70", reproducciones: "25", mediana: 35, frecuenciaMensual: 1,
+    likes: "70", comentarios: "109", conComentarios: 3, reproducciones: "25", mediana: 35, frecuenciaMensual: 1,
     primeraPublicacion: "2026-02-01T04:59:59+00:00", ultimaPublicacion: "2026-04-01T05:00:00+00:00",
   });
   assert.deepEqual(informe.ranking.map((fila) => [fila.id, fila.interacciones]),
