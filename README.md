@@ -8,7 +8,7 @@ Aplicación privada para gestionar marcas, importar publicaciones públicas, com
 
 Entra por /acceso con la clave de acceso y elige una cuenta en el encabezado. Chat es la página inicial. La cuenta activa determina los datos que se muestran y los perfiles sobre los que puedes operar.
 
-En Analítica, **Agregar cuenta de Instagram** registra una marca con su usuario o enlace público. **Eliminar cuenta activa**, debajo del selector superior, pide confirmación y retira la cuenta de la lista. Se conservan sus publicaciones, capturas y demás datos. Si hay otra cuenta disponible, pasa a ser la activa.
+En Analítica, **Agregar cuenta de Instagram** registra una marca con su usuario o enlace público. **Eliminar cuenta activa**, debajo del selector superior, pide confirmación y borra permanentemente la cuenta y sus datos en Neon, incluidos los perfiles vinculados, las publicaciones, las capturas, las conversaciones y las ideas. Si hay otra cuenta disponible, pasa a ser la activa.
 
 ## Redes, perfiles y capturas
 
@@ -64,7 +64,7 @@ Las migraciones se versionan en drizzle/. Aplica las pendientes con npm run db:m
 
 ## Producción
 
-El esquema de Drizzle incluye las migraciones desde 0000 hasta 0022. La 0021 agregó campos opcionales para comentarios y guardados a las capturas de redes sociales. La 0022 crea la tabla para la contraseña administrativa actualizada.
+El esquema de Drizzle incluye las migraciones desde 0000 hasta 0023. La 0021 agregó campos opcionales para comentarios y guardados a las capturas de redes sociales. La 0022 crea la tabla para la contraseña administrativa actualizada. La 0023 habilita el borrado en cascada de los datos de una cuenta.
 
 Se verificó la comparación con publicaciones guardadas en Instagram, Facebook, LinkedIn y X para TekiAgency, y en Instagram, Facebook y TikTok para Mundo Yamaha. Pasaron las 39 pruebas, ESLint, la comprobación de tipos y la compilación de Vercel.
 

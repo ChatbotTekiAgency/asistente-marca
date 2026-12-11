@@ -162,6 +162,13 @@
       "when": 1796958431264,
       "tag": "0022_seguridad_administrativa",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796958946279,
+      "tag": "0023_borrado_cascada_cuentas",
+      "breakpoints": true
     }
   ]
 }

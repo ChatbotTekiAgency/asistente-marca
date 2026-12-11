@@ -77,7 +77,7 @@ export const seguridadAdministrativa = pgTable("seguridad_administrativa", {
 
 export const competidores = pgTable("competidores", {
   id: uuid("id").defaultRandom().primaryKey(),
-  cuentaId: uuid("cuenta_id").notNull().references(() => cuentas.id),
+  cuentaId: uuid("cuenta_id").notNull().references(() => cuentas.id, { onDelete: "cascade" }),
   username: text("username").notNull(),
   url: text("url").notNull().generatedAlwaysAs(sql`'https://www.instagram.com/' || "username" || '/'`),
   nombre: text("nombre"),
@@ -102,7 +102,7 @@ export const estadoIngesta = pgEnum("estado_ingesta", [
 
 export const posts = pgTable("posts", {
   id: uuid("id").defaultRandom().primaryKey(),
-  cuentaId: uuid("cuenta_id").notNull().references(() => cuentas.id),
+  cuentaId: uuid("cuenta_id").notNull().references(() => cuentas.id, { onDelete: "cascade" }),
   instagramId: text("instagram_id").notNull(),
   shortcode: text("shortcode").notNull(),
   tipo: tipoPost("tipo").notNull(),
@@ -121,7 +121,7 @@ export const posts = pgTable("posts", {
 
 export const ingestas = pgTable("ingestas", {
   id: uuid("id").defaultRandom().primaryKey(),
-  cuentaId: uuid("cuenta_id").notNull().references(() => cuentas.id),
+  cuentaId: uuid("cuenta_id").notNull().references(() => cuentas.id, { onDelete: "cascade" }),
   proveedor: text("proveedor").notNull(),
   apifyRunId: text("apify_run_id"),
   claveOrigen: text("clave_origen").notNull(),
@@ -138,8 +138,8 @@ export const ingestas = pgTable("ingestas", {
 
 export const metricasPost = pgTable("metricas_post", {
   id: uuid("id").defaultRandom().primaryKey(),
-  postId: uuid("post_id").notNull().references(() => posts.id),
-  ingestaId: uuid("ingesta_id").notNull().references(() => ingestas.id),
+  postId: uuid("post_id").notNull().references(() => posts.id, { onDelete: "cascade" }),
+  ingestaId: uuid("ingesta_id").notNull().references(() => ingestas.id, { onDelete: "cascade" }),
   likes: bigint("likes", { mode: "number" }),
   comentarios: bigint("comentarios", { mode: "number" }),
   reproducciones: bigint("reproducciones", { mode: "number" }),
@@ -159,7 +159,7 @@ export const estadoIngestaCompetidor = pgEnum("estado_ingesta_competidor", [
 
 export const postsCompetidor = pgTable("posts_competidor", {
   id: uuid("id").defaultRandom().primaryKey(),
-  competidorId: uuid("competidor_id").notNull().references(() => competidores.id),
+  competidorId: uuid("competidor_id").notNull().references(() => competidores.id, { onDelete: "cascade" }),
   instagramId: text("instagram_id").notNull(),
   shortcode: text("shortcode").notNull(),
   tipo: tipoPost("tipo").notNull(),
@@ -178,7 +178,7 @@ export const postsCompetidor = pgTable("posts_competidor", {
 
 export const ingestasCompetidor = pgTable("ingestas_competidor", {
   id: uuid("id").defaultRandom().primaryKey(),
-  competidorId: uuid("competidor_id").notNull().references(() => competidores.id),
+  competidorId: uuid("competidor_id").notNull().references(() => competidores.id, { onDelete: "cascade" }),
   username: text("username").notNull(),
   origen: text("origen").$type<"archivo" | "apify">().notNull(),
   hashDataset: text("hash_dataset"),
@@ -214,9 +214,9 @@ export const metricasPostCompetidor = pgTable("metricas_post_competidor", {
   capturadaEn: timestamp("capturada_en", { withTimezone: true }).notNull(),
 }, (t) => [
   foreignKey({ name: "metricas_competidor_fk_post", columns: [t.competidorId, t.postId],
-    foreignColumns: [postsCompetidor.competidorId, postsCompetidor.id] }),
+    foreignColumns: [postsCompetidor.competidorId, postsCompetidor.id] }).onDelete("cascade"),
   foreignKey({ name: "metricas_competidor_fk_ingesta", columns: [t.competidorId, t.ingestaId],
-    foreignColumns: [ingestasCompetidor.competidorId, ingestasCompetidor.id] }),
+    foreignColumns: [ingestasCompetidor.competidorId, ingestasCompetidor.id] }).onDelete("cascade"),
   uniqueIndex("metricas_competidor_post_ingesta_idx").on(t.postId, t.ingestaId),
   index("metricas_competidor_ingesta_idx").on(t.competidorId, t.ingestaId),
   index("metricas_competidor_capturada_idx").on(t.postId, t.capturadaEn.desc(), t.id.desc()),
@@ -227,7 +227,7 @@ export const rolMensaje = pgEnum("rol_mensaje", ["user", "assistant", "system"])
 
 export const conversaciones = pgTable("conversaciones", {
   id: uuid("id").defaultRandom().primaryKey(),
-  cuentaId: uuid("cuenta_id").notNull().references(() => cuentas.id),
+  cuentaId: uuid("cuenta_id").notNull().references(() => cuentas.id, { onDelete: "cascade" }),
   titulo: text("titulo").notNull(),
   creadaEn: timestamp("creada_en", { withTimezone: true }).defaultNow().notNull(),
   actualizadaEn: timestamp("actualizada_en", { withTimezone: true }).defaultNow().notNull(),
@@ -254,7 +254,7 @@ export const mensajes = pgTable("mensajes", {
 ]);
 
 export const cuotasChat = pgTable("cuotas_chat", {
-  cuentaId: uuid("cuenta_id").notNull().references(() => cuentas.id),
+  cuentaId: uuid("cuenta_id").notNull().references(() => cuentas.id, { onDelete: "cascade" }),
   dia: date("dia").notNull(),
   solicitudes: integer("solicitudes").notNull(),
 }, (tabla) => [
@@ -264,7 +264,7 @@ export const cuotasChat = pgTable("cuotas_chat", {
 
 export const perfilesMarca = pgTable("perfiles_marca", {
   id: uuid("id").defaultRandom().primaryKey(),
-  cuentaId: uuid("cuenta_id").notNull().unique().references(() => cuentas.id),
+  cuentaId: uuid("cuenta_id").notNull().unique().references(() => cuentas.id, { onDelete: "cascade" }),
   nombre: text("nombre").notNull().default(""),
   sector: text("sector").notNull().default(""),
   descripcion: text("descripcion").notNull().default(""),
@@ -294,7 +294,7 @@ export const perfilesMarca = pgTable("perfiles_marca", {
 // Tablas históricas: se declaran para conservar los registros y las claves foráneas de Ideas.
 export const enriquecimientos = pgTable("enriquecimientos_post", {
   id: uuid("id").defaultRandom().primaryKey(),
-  postId: uuid("post_id").notNull().references(() => posts.id),
+  postId: uuid("post_id").notNull().references(() => posts.id, { onDelete: "cascade" }),
   versionEsquema: integer("version_esquema").notNull(),
   versionPrompt: integer("version_prompt").notNull(),
   proveedor: text("proveedor").notNull(),
@@ -319,7 +319,7 @@ export const enriquecimientos = pgTable("enriquecimientos_post", {
 
 export const solicitudesTendencias = pgTable("solicitudes_tendencias", {
   id: uuid("id").defaultRandom().primaryKey(),
-  cuentaId: uuid("cuenta_id").notNull().references(() => cuentas.id),
+  cuentaId: uuid("cuenta_id").notNull().references(() => cuentas.id, { onDelete: "cascade" }),
   clave: uuid("clave").notNull(),
   huellaCache: text("huella_cache"),
   tema: text("tema"),
@@ -361,7 +361,7 @@ export const solicitudesTendencias = pgTable("solicitudes_tendencias", {
 
 export const resultadosTendencias = pgTable("resultados_tendencias", {
   id: uuid("id").primaryKey(),
-  solicitudId: uuid("solicitud_id").notNull().references(() => solicitudesTendencias.id),
+  solicitudId: uuid("solicitud_id").notNull().references(() => solicitudesTendencias.id, { onDelete: "cascade" }),
   posicion: integer("posicion").notNull(),
   titulo: text("titulo").notNull(),
   descripcion: text("descripcion").notNull(),
@@ -380,7 +380,7 @@ export const resultadosTendencias = pgTable("resultados_tendencias", {
 
 export const fuentesTendencias = pgTable("fuentes_tendencias", {
   id: uuid("id").primaryKey().defaultRandom(),
-  tendenciaId: uuid("tendencia_id").notNull().references(() => resultadosTendencias.id),
+  tendenciaId: uuid("tendencia_id").notNull().references(() => resultadosTendencias.id, { onDelete: "cascade" }),
   posicion: integer("posicion").notNull(),
   titulo: text("titulo").notNull(),
   url: text("url").notNull(),
@@ -394,7 +394,7 @@ export const fuentesTendencias = pgTable("fuentes_tendencias", {
 
 export const generacionesIdeas = pgTable("generaciones_ideas", {
   id: uuid("id").defaultRandom().primaryKey(),
-  cuentaId: uuid("cuenta_id").notNull().references(() => cuentas.id),
+  cuentaId: uuid("cuenta_id").notNull().references(() => cuentas.id, { onDelete: "cascade" }),
   clave: uuid("clave").notNull(),
   huella: text("huella").notNull(),
   solicitud: text("solicitud").notNull(),
@@ -441,7 +441,7 @@ export const ideasContenido = pgTable("ideas_contenido", {
   generadaEn: timestamp("generada_en", { withTimezone: true }).defaultNow().notNull(),
   actualizadaEn: timestamp("actualizada_en", { withTimezone: true }).defaultNow().notNull(),
 }, (t) => [
-  foreignKey({ name: "ideas_generacion_fk", columns: [t.cuentaId, t.generacionId], foreignColumns: [generacionesIdeas.cuentaId, generacionesIdeas.id] }),
+  foreignKey({ name: "ideas_generacion_fk", columns: [t.cuentaId, t.generacionId], foreignColumns: [generacionesIdeas.cuentaId, generacionesIdeas.id] }).onDelete("cascade"),
   uniqueIndex("ideas_cuenta_id_idx").on(t.cuentaId, t.id),
   uniqueIndex("ideas_generacion_posicion_idx").on(t.generacionId, t.posicion),
   index("ideas_cuenta_fecha_idx").on(t.cuentaId, t.generadaEn.desc(), t.id.desc()),
@@ -451,7 +451,7 @@ export const ideasContenido = pgTable("ideas_contenido", {
 ]);
 
 export const reservasIdeas = pgTable("reservas_ideas", {
-  cuentaId: uuid("cuenta_id").notNull().references(() => cuentas.id),
+  cuentaId: uuid("cuenta_id").notNull().references(() => cuentas.id, { onDelete: "cascade" }),
   clave: uuid("clave").notNull(),
   huella: text("huella").notNull(),
   creadaEn: timestamp("creada_en", { withTimezone: true }).notNull().defaultNow(),
@@ -478,7 +478,7 @@ export const evaluacionesIdeas = pgTable("evaluaciones_ideas", {
   evaluadaEn: timestamp("evaluada_en", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [
   foreignKey({ name: "evaluaciones_idea_fk", columns: [t.cuentaId, t.ideaId],
-    foreignColumns: [ideasContenido.cuentaId, ideasContenido.id] }),
+    foreignColumns: [ideasContenido.cuentaId, ideasContenido.id] }).onDelete("cascade"),
   uniqueIndex("evaluaciones_cuenta_idea_version_idx").on(t.cuentaId, t.ideaId, t.version.desc()),
   index("evaluaciones_cuenta_fecha_idx").on(t.cuentaId, t.evaluadaEn.desc()),
   check("evaluaciones_datos_validos", sql`${t.calificacion} BETWEEN 1 AND 5 AND ${t.version} > 0
@@ -502,7 +502,7 @@ export const evidenciasIdeas = pgTable("evidencias_ideas", {
   consultadaEn: timestamp("consultada_en", { withTimezone: true }).defaultNow().notNull(),
   datos: jsonb("datos").$type<Record<string, unknown>>().notNull(),
 }, (t) => [
-  foreignKey({ name: "evidencias_idea_fk", columns: [t.cuentaId, t.ideaId], foreignColumns: [ideasContenido.cuentaId, ideasContenido.id] }),
+  foreignKey({ name: "evidencias_idea_fk", columns: [t.cuentaId, t.ideaId], foreignColumns: [ideasContenido.cuentaId, ideasContenido.id] }).onDelete("cascade"),
   uniqueIndex("evidencias_idea_posicion_idx").on(t.ideaId, t.posicion),
   check("evidencias_referencia_valida", sql`
     num_nonnulls(${t.postId},${t.postCompetidorId},${t.tendenciaId},${t.perfilId},${t.enriquecimientoId}) = 1
@@ -517,7 +517,7 @@ export const evidenciasIdeas = pgTable("evidencias_ideas", {
 
 export const perfilesSociales = pgTable("perfiles_sociales", {
   id: uuid("id").primaryKey().defaultRandom(),
-  cuentaId: uuid("cuenta_id").notNull().references(() => cuentas.id),
+  cuentaId: uuid("cuenta_id").notNull().references(() => cuentas.id, { onDelete: "cascade" }),
   competidorId: uuid("competidor_id"),
   plataforma: text("plataforma", { enum: ["instagram", "facebook", "tiktok", "linkedin", "x"] }).notNull(),
   rol: text("rol", { enum: ["propio", "competidor", "referente"] }).notNull(),
@@ -538,7 +538,7 @@ export const perfilesSociales = pgTable("perfiles_sociales", {
 
 export const publicacionesSociales = pgTable("publicaciones_sociales", {
   id: uuid("id").primaryKey().defaultRandom(),
-  perfilId: uuid("perfil_id").notNull().references(() => perfilesSociales.id),
+  perfilId: uuid("perfil_id").notNull().references(() => perfilesSociales.id, { onDelete: "cascade" }),
   externoId: text("externo_id").notNull(),
   url: text("url").notNull(),
   publicadaEn: timestamp("publicada_en", { withTimezone: true }).notNull(),
@@ -552,7 +552,7 @@ export const publicacionesSociales = pgTable("publicaciones_sociales", {
 
 export const capturasSociales = pgTable("capturas_sociales", {
   id: uuid("id").primaryKey().defaultRandom(),
-  publicacionId: uuid("publicacion_id").notNull().references(() => publicacionesSociales.id),
+  publicacionId: uuid("publicacion_id").notNull().references(() => publicacionesSociales.id, { onDelete: "cascade" }),
   corridaId: text("corrida_id").notNull(),
   capturadaEn: timestamp("capturada_en", { withTimezone: true }).notNull(),
   reacciones: bigint("reacciones", { mode: "number" }),
@@ -569,7 +569,7 @@ export const capturasSociales = pgTable("capturas_sociales", {
 
 export const corridasSociales = pgTable("corridas_sociales", {
   id: text("id").primaryKey(),
-  perfilId: uuid("perfil_id").notNull().references(() => perfilesSociales.id),
+  perfilId: uuid("perfil_id").notNull().references(() => perfilesSociales.id, { onDelete: "cascade" }),
   actor: text("actor").notNull(),
   solicitadas: integer("solicitadas").notNull(),
   importadas: integer("importadas").notNull(),

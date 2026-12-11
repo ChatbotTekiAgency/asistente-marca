@@ -23,8 +23,9 @@ export default function AccountSelector({
 
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
-  const [confirmando, confirmar] = useState(false);
+  const [cuentaPorEliminar, confirmar] = useState<string | null>(null);
   const activa = cuentas.find((cuenta) => cuenta.id === cuentaActivaId);
+  const confirmando = activa !== undefined && cuentaPorEliminar === activa.id;
 
   function handleChange(cuentaId: string) {
     if (!cuentaId || cuentaId === cuentaActivaId) {
@@ -32,7 +33,7 @@ export default function AccountSelector({
     }
 
     setError(null);
-    confirmar(false);
+    confirmar(null);
 
     startTransition(async () => {
       try {
@@ -44,16 +45,16 @@ export default function AccountSelector({
     });
   }
 
-  function retirarCuenta() {
+  function eliminarCuenta() {
     if (!activa || !confirmando || isPending) return;
     setError(null);
     startTransition(async () => {
       try {
         if (!await eliminarCuentaActiva(activa.id)) throw new Error();
-        confirmar(false);
+        confirmar(null);
         router.refresh();
       } catch {
-        setError("No se pudo eliminar la cuenta del selector.");
+        setError("No se pudo eliminar la cuenta.");
       }
     });
   }
@@ -104,16 +105,16 @@ export default function AccountSelector({
 
       {activa && (confirmando ? (
         <div className="space-y-2 rounded-lg border border-white/10 p-2 text-xs">
-          <p>¿Quitar @{activa.username} del selector? Su historial se conserva.</p>
+          <p>¿Eliminar definitivamente @{activa.username}? Se borrarán sus perfiles, publicaciones, conversaciones y demás datos de la aplicación.</p>
           <div className="flex flex-wrap gap-3">
-            <button type="button" disabled={isPending} onClick={retirarCuenta} className="font-medium text-red-300">
-              Confirmar eliminación
+            <button type="button" disabled={isPending} onClick={eliminarCuenta} className="font-medium text-red-300">
+              Eliminar definitivamente
             </button>
-            <button type="button" disabled={isPending} onClick={() => confirmar(false)} className="text-zinc-300">Cancelar</button>
+            <button type="button" disabled={isPending} onClick={() => confirmar(null)} className="text-zinc-300">Cancelar</button>
           </div>
         </div>
       ) : (
-        <button type="button" disabled={isPending} onClick={() => confirmar(true)}
+        <button type="button" disabled={isPending} onClick={() => confirmar(activa.id)}
           className="self-start text-xs text-zinc-400 underline hover:text-red-300">
           Eliminar cuenta activa
         </button>

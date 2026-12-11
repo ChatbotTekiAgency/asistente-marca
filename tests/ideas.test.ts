@@ -101,6 +101,35 @@ test("migra sin alterar datos, guarda ideas y evidencia por cuenta y protege rei
     parametros: { cantidad: 1 }, estado: "fallida", error: "proveedor", uso: { tokensEntrada: 100 } });
   assert.equal(fallida.generacion?.cantidad, 0);
   assert.equal(fallida.generacion?.tokensEntrada, 100);
+
+  await client.query(`
+    WITH conversaciones_nuevas AS (
+      INSERT INTO conversaciones (cuenta_id, titulo)
+      SELECT id, username FROM cuentas RETURNING id
+    )
+    INSERT INTO mensajes (conversacion_id, rol, partes)
+    SELECT id, 'system', '[]'::jsonb FROM conversaciones_nuevas
+  `);
+  await client.query(`
+    WITH perfil AS (
+      INSERT INTO perfiles_sociales (cuenta_id, competidor_id, plataforma, rol, username, url)
+      VALUES ($1, $2, 'facebook', 'competidor', 'rival', 'https://www.facebook.com/rival') RETURNING id
+    ), publicacion AS (
+      INSERT INTO publicaciones_sociales (perfil_id, externo_id, url, publicada_en, tipo, medios)
+      SELECT id, '1', 'https://www.facebook.com/rival/posts/1', now(), 'texto', '{}' FROM perfil RETURNING id
+    )
+    INSERT INTO capturas_sociales (publicacion_id, corrida_id, capturada_en, reacciones)
+    SELECT id, 'corrida-prueba', now(), 3 FROM publicacion
+  `, [marca.id, rival.id]);
+  await client.query("DELETE FROM cuentas WHERE id = $1", [marca.id]);
+  for (const tabla of ["perfiles_marca", "competidores", "posts_competidor", "evidencias_ideas", "ideas_contenido",
+    "generaciones_ideas", "perfiles_sociales", "publicaciones_sociales", "capturas_sociales"]) {
+    assert.deepEqual((await client.query(`SELECT count(*)::int AS cantidad FROM ${tabla}`)).rows, [{ cantidad: 0 }], tabla);
+  }
+  assert.deepEqual((await client.query("SELECT id FROM cuentas")).rows, [otra]);
+  assert.deepEqual((await client.query("SELECT id FROM posts")).rows, [{ id: ajeno.id }]);
+  assert.deepEqual((await client.query("SELECT titulo FROM conversaciones JOIN mensajes ON conversaciones.id = mensajes.conversacion_id")).rows,
+    [{ titulo: "otra" }]);
 });
 
 test("conserva ideas anteriores y guarda revisiones de evaluación aisladas con preferencias recurrentes", async (t) => {

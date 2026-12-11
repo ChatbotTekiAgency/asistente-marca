@@ -8,6 +8,7 @@ import { z } from "zod";
 
 import { db } from "@/db";
 import { cuentas } from "@/db/schema";
+import { conBaseTransaccional } from "@/db/transacciones";
 import { verifySession } from "@/lib/auth/session";
 import { validarClaveAdministrativa } from "@/lib/auth/clave-administrativa";
 import { perfilInstagram } from "@/lib/instagram/usuario";
@@ -76,12 +77,16 @@ export async function eliminarCuentaActiva(cuentaId: string) {
   const validacion = z.uuid().safeParse(cuentaId);
   const sitio = await cookies();
   if (!validacion.success || sitio.get("cuenta_activa")?.value !== validacion.data) return false;
-  const [retirada] = await db.update(cuentas).set({ archivadaEn: new Date() })
-    .where(and(eq(cuentas.id, validacion.data), isNull(cuentas.archivadaEn))).returning({ id: cuentas.id });
-  if (!retirada) return false;
-  const [siguiente] = await db.select({ id: cuentas.id }).from(cuentas)
-    .where(isNull(cuentas.archivadaEn)).orderBy(cuentas.username).limit(1);
-  if (siguiente) await guardarCuentaActiva(siguiente.id);
+  const resultado = await conBaseTransaccional((base) => base.transaction(async (tx) => {
+    const [eliminada] = await tx.delete(cuentas)
+      .where(and(eq(cuentas.id, validacion.data), isNull(cuentas.archivadaEn))).returning({ id: cuentas.id });
+    if (!eliminada) return null;
+    const [siguiente] = await tx.select({ id: cuentas.id }).from(cuentas)
+      .where(isNull(cuentas.archivadaEn)).orderBy(cuentas.username).limit(1);
+    return { siguiente };
+  }));
+  if (!resultado) return false;
+  if (resultado.siguiente) await guardarCuentaActiva(resultado.siguiente.id);
   else sitio.delete("cuenta_activa");
   revalidatePath("/dashboard", "layout");
   return true;
