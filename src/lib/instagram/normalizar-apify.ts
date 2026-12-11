@@ -16,6 +16,7 @@ const publicacion = z.object({
   id: z.string().trim().min(1).pipe(texto),
   shortCode: z.string().regex(/^[A-Za-z0-9_-]+$/),
   type: z.enum(["Sidecar", "Video", "Image"]),
+  childPosts: z.array(z.unknown()).nullish().catch(null),
   caption: texto.nullish(),
   hashtags: z.array(texto).nullish(),
   url: urlHttps,
@@ -67,7 +68,7 @@ export function normalizarApify(dataset: unknown, username: string) {
       post: {
         instagramId: dato.id,
         shortcode: dato.shortCode,
-        tipo: tipos[dato.type],
+        tipo: dato.type === "Sidecar" && dato.childPosts?.length === 1 ? "imagen" : tipos[dato.type],
         caption: dato.caption ?? null,
         hashtags: dato.hashtags ?? [],
         url: enlace.origin + enlace.pathname,

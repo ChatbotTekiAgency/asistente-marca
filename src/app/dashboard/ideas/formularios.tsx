@@ -20,7 +20,7 @@ function Formato({ inicial }: { inicial?: string }) {
   return <label className={campo}>Formato
     <select name="formato" defaultValue={inicial ?? ""} className={select}>
       {!inicial && <option value="">Sin preferencia</option>}
-      {formatosIdea.map((valor) => <option key={valor} value={valor}>{valor}</option>)}
+      {formatosIdea.map((valor) => <option key={valor} value={valor}>{valor === "imagen" ? "Post" : valor}</option>)}
     </select>
   </label>;
 }

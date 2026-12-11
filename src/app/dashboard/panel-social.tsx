@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { z } from "zod";
 import { getCuentaActiva } from "@/lib/accounts/active-account";
+import { claveFormatoSocial, formatoSocial } from "@/lib/analitica-social";
 import { configuracionSocial, leerMuestraAnaliticaSocial, leerPerfilesSociales, leerPublicacionesSociales } from "@/lib/ingesta-social-servidor";
 import { nombrePlataforma, plataformaPublica } from "@/lib/ingesta-social";
 import { calcularEngagement } from "@/lib/instagram/engagement";
@@ -89,7 +90,7 @@ export async function PanelSocial({ marcaExterna, busqueda, instagram }: {
       <label className="grid gap-1">Desde<input className="rounded border p-2" type="date" name="socialDesde" defaultValue={desde} /></label>
       <label className="grid gap-1">Hasta<input className="rounded border p-2" type="date" name="socialHasta" defaultValue={hasta} /></label>
       <label className="grid gap-1">Formato<select className="rounded border bg-zinc-950 p-2" name="socialTipo" defaultValue={tipo ?? ""}>
-        <option value="">Todos</option>{tipos.map((valor) => <option key={valor}>{valor}</option>)}
+        <option value="">Todos</option>{tipos.map((valor) => <option key={valor} value={valor}>{formatoSocial[valor].nombre}</option>)}
       </select></label>
       <button className="rounded border p-2">Filtrar perfiles sociales</button>
     </form>}
@@ -112,7 +113,7 @@ export async function PanelSocial({ marcaExterna, busqueda, instagram }: {
             </td>
             <td className="p-2">{plataforma === "instagram" ? "Instagram" : nombrePlataforma[plataforma]} · @{username}</td>
             <td className="p-2">{fecha.format(publicacion.publicadaEn)}</td>
-            <td className="p-2">{publicacion.tipo}</td>
+            <td className="p-2">{formatoSocial[claveFormatoSocial(publicacion.tipo)].nombre}</td>
             {metricasVisibles.map(({ campo }) => {
               const valor = captura?.[campo];
               return <td className="p-2" key={campo}>{valor == null ? "—" : numero.format(valor)}</td>;

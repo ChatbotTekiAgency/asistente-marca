@@ -11,11 +11,11 @@ const base = {
   ownerUsername: "marca_prueba",
 };
 
-test("mapea el tipo, fecha y campos permitidos e ignora hijos y comentarios", () => {
+test("mapea un carrusel, sin guardar sus diapositivas ni comentarios", () => {
   const { publicaciones, rechazados } = normalizarApify([{
     ...base, type: "Sidecar", caption: "Un carrusel", hashtags: ["ejemplo"],
     displayUrl: "https://images.example.test/foto.jpg",
-    childPosts: [base], firstComment: "privado", latestComments: [{ ownerUsername: "otra" }],
+    childPosts: [base, { ...base, id: "102" }], firstComment: "privado", latestComments: [{ ownerUsername: "otra" }],
     likesCount: 0, commentsCount: 5, ownerFollowersCount: 500, reach: 27,
   }], "MARCA_PRUEBA");
   assert.deepEqual(rechazados, []);
@@ -28,6 +28,14 @@ test("mapea el tipo, fecha y campos permitidos e ignora hijos y comentarios", ()
     },
     metricas: { likes: 0, comentarios: null, reproducciones: null, seguidores: 500, alcance: 27 },
   }]);
+});
+
+test("distingue una diapositiva y conserva carruseles de exportaciones sin detalle", () => {
+  const clasificar = (childPosts?: unknown[]) => normalizarApify([
+    { ...base, type: "Sidecar", childPosts },
+  ], "marca_prueba").publicaciones[0].post.tipo;
+  assert.equal(clasificar([base]), "imagen");
+  assert.equal(clasificar(), "carrusel");
 });
 
 test("normaliza métricas inválidas y ausentes sin perder la publicación", () => {

@@ -3,7 +3,7 @@ import type { FormatoInstagram } from "@/lib/instagram/filtros-analitica";
 export const formatos = {
   carrusel: { nombre: "Carrusel", color: "#a78bfa" },
   video: { nombre: "Video / Reel", color: "#2dd4bf" },
-  imagen: { nombre: "Imagen", color: "#fbbf24" },
+  imagen: { nombre: "Post", color: "#fbbf24" },
 } satisfies Record<FormatoInstagram, { nombre: string; color: string }>;
 
 const cantidad = new Intl.NumberFormat("es-CO", { maximumFractionDigits: 2 });

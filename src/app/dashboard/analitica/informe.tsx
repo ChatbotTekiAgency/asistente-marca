@@ -113,7 +113,7 @@ export function PanelAnalitica({ informe, filtros }: { informe: InformeInstagram
           <details className="mt-4 text-sm">
             <summary className="cursor-pointer text-violet-200">Ver datos mensuales</summary>
             <div className="mt-2">
-              <Tabla nombre="Datos mensuales" columnas={["Mes", "Publicaciones", "Carruseles", "Videos", "Imágenes", "Mediana", "Con Me gusta"]}>
+              <Tabla nombre="Datos mensuales" columnas={["Mes", "Publicaciones", "Carruseles", "Videos", "Posts", "Mediana", "Con Me gusta"]}>
                 {meses.map((fila) => (
                   <tr key={fila.mes}>
                     <td className="whitespace-nowrap">{periodo(fila.mes)}</td><td>{numero(fila.publicaciones)}</td>

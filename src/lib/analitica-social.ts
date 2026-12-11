@@ -12,10 +12,14 @@ export type MuestraSocial = {
 export const formatoSocial = {
   carrusel: { nombre: "Carrusel", color: "#a78bfa" },
   video: { nombre: "Video", color: "#2dd4bf" },
-  imagen: { nombre: "Imagen", color: "#fbbf24" },
+  imagen: { nombre: "Post", color: "#fbbf24" },
   texto: { nombre: "Texto", color: "#60a5fa" },
   otro: { nombre: "Sin clasificar", color: "#a1a1aa" },
 };
+
+export function claveFormatoSocial(tipo: string) {
+  return Object.hasOwn(formatoSocial, tipo) ? tipo as keyof typeof formatoSocial : "otro";
+}
 
 const fechaBogota = new Intl.DateTimeFormat("sv-SE", {
   year: "numeric", month: "2-digit", timeZone: "America/Bogota",
@@ -34,7 +38,7 @@ export function resumirPerfilSocial(muestra: MuestraSocial[]) {
   let primera: Date | null = null;
   let ultima: Date | null = null;
   for (const fila of muestra) {
-    const tipo = Object.hasOwn(formatoSocial, fila.tipo) ? fila.tipo as keyof typeof formatoSocial : "otro";
+    const tipo = claveFormatoSocial(fila.tipo);
     const mes = fechaBogota.format(fila.publicadaEn);
     const grupo = grupos.get(mes) ?? { formatos: {}, reacciones: [] };
     grupo.formatos[tipo] = (grupo.formatos[tipo] ?? 0) + 1;

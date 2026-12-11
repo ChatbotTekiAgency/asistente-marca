@@ -65,7 +65,7 @@ export function TarjetaIdea({ fila, cuenta, evaluacion, evaluacionesDisponibles 
     </CardHeader>
     <CardContent className="space-y-4">
       <dl className="grid gap-3">
-        <div><dt className="font-medium">Formato</dt><dd className="capitalize">{idea.formato}</dd></div>
+        <div><dt className="font-medium">Formato</dt><dd className="capitalize">{idea.formato === "imagen" ? "Post" : idea.formato}</dd></div>
         {camposIdea.filter(([campo]) => campo !== "titulo").map(([campo, etiqueta]) =>
           <div key={campo}><dt className="font-medium">{etiqueta}</dt><dd className="whitespace-pre-line text-sm">{idea[campo]}</dd></div>)}
       </dl>
