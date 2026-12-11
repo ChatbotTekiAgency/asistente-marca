@@ -8,7 +8,18 @@ Aplicación privada para gestionar marcas, importar publicaciones públicas, com
 
 Entra por /acceso con la clave de acceso y elige una cuenta en el encabezado. Chat es la página inicial. La cuenta activa determina los datos que se muestran y los perfiles sobre los que puedes operar.
 
-En Analítica, **Agregar cuenta de Instagram** registra una marca con su usuario o enlace público. **Eliminar cuenta activa**, debajo del selector superior, pide confirmación y borra permanentemente la cuenta y sus datos en Neon, incluidos los perfiles vinculados, las publicaciones, las capturas, las conversaciones y las ideas. Si hay otra cuenta disponible, pasa a ser la activa.
+En **Analítica → Agregar cuenta de Instagram**, escribe el usuario o el enlace público del perfil e introduce la contraseña administrativa. La cuenta creada queda seleccionada en el encabezado.
+
+### Contraseña administrativa
+
+**Agregar cuenta de Instagram** y **Configuración de IA** requieren una contraseña administrativa además de la sesión de acceso. Para abrir **Configuración de IA**, pulsa **Desbloquear** e introduce la contraseña. El acceso al panel dura 15 minutos.
+
+En el panel desbloqueado, abre **Cambiar contraseña administrativa**, introduce la contraseña actual y confirma la nueva. La nueva contraseña se guarda como hash en Neon, invalida los desbloqueos anteriores y se aplica a ambas funciones sin volver a desplegar. Vercel guarda el secreto inicial en **ADMIN_ACTION_PASSWORD**.
+
+### Borrado definitivo
+
+- **Cuenta**. Selecciona la cuenta en el encabezado, pulsa **Eliminar cuenta activa** y confirma con **Eliminar definitivamente**. Neon elimina en una transacción la cuenta y sus datos asociados, incluidos los perfiles y enlaces, el perfil de marca, las publicaciones, las métricas, las capturas, los competidores y referentes registrados, las conversaciones, las ideas y las tendencias. Si hay otra cuenta disponible, la aplicación la selecciona.
+- **Chat**. Abre la conversación y pulsa **Eliminar conversación → Eliminar definitivamente**. Neon borra el chat y todos sus mensajes. El resto de las conversaciones de la cuenta y su cuota de uso se conservan.
 
 ## Redes, perfiles y capturas
 
@@ -48,7 +59,7 @@ En Instagram puedes elegir qué competidores comparar. En Facebook, TikTok, Link
 ## Marca, Chat, Ideas y Configuración
 
 - **Marca** guarda la identidad, audiencia, tono, objetivos e identidad visual de cada cuenta. Hay un pilar fijo por canal con tres campos: cómo habla la marca, qué publica y qué evita. Los canales de estrategia son Instagram, Facebook, TikTok, LinkedIn, X y WhatsApp. WhatsApp se usa en la estrategia y en las ideas de contenido.
-- **Chat** guarda conversaciones por cuenta. **Eliminar conversación** borra definitivamente el chat seleccionado y todos sus mensajes tras confirmar. Claude consulta publicaciones, métricas, perfiles y referentes registrados para la cuenta activa. Las consultas compatibles de Instagram pueden mostrar gráficos.
+- **Chat** guarda conversaciones por cuenta. Claude consulta publicaciones, métricas, perfiles y referentes registrados para la cuenta activa. Las consultas compatibles de Instagram pueden mostrar gráficos.
 - **Ideas** genera de una a cinco propuestas según la configuración y permite indicar la red. Usa el perfil de marca, su pilar y el contenido disponible. Las otras redes aportan contexto editorial y las evidencias de publicaciones citables se gestionan desde Instagram. En el banco puedes buscar, editar, aprobar, descartar y evaluar ideas.
 - **Configuración** permite ajustar el modelo, tokens, cuotas, tiempos, cantidades, tarifas estimadas y presupuestos de Chat e Ideas. Los cambios se guardan en Neon y se aplican a las solicitudes posteriores. Ideas muestra el presupuesto estimado antes de la confirmación.
 
@@ -56,7 +67,7 @@ En Instagram puedes elegir qué competidores comparar. En Facebook, TikTok, Link
 
 Usa Node.js 24. Ejecuta npm ci y configura .env.local con una base Neon de desarrollo. Inicia la aplicación con npm run dev y abre /acceso. Las comprobaciones del proyecto son npm test, npm run lint, npx tsc --noEmit y npm run build.
 
-La configuración de acceso y datos usa DATABASE_URL, ACCESS_KEY, SESSION_SECRET, ENCRYPTION_KEY y CRON_SECRET. ADMIN_ACTION_PASSWORD inicia la contraseña administrativa para **Agregar cuenta de Instagram** y **Configuración de IA**. Configuración de IA se desbloquea por 15 minutos y permite cambiar la contraseña tras confirmar la actual. La contraseña actualizada se guarda como hash en Neon y se usa en las dos acciones.
+La configuración de acceso y datos usa DATABASE_URL, ACCESS_KEY, SESSION_SECRET, ENCRYPTION_KEY y CRON_SECRET. ADMIN_ACTION_PASSWORD contiene la contraseña administrativa inicial. Configúrala como secreto privado de Vercel.
 
 Los módulos de IA de producción usan Anthropic mediante ANTHROPIC_API_KEY y ANTHROPIC_MODEL. La captura manual usa APIFY_TOKEN, APIFY_COMPETIDORES_HABILITADO y APIFY_COMPETIDORES_MAX_USD. Mantén las credenciales en las variables privadas del servidor.
 
@@ -64,8 +75,8 @@ Las migraciones se versionan en drizzle/. Aplica las pendientes con npm run db:m
 
 ## Producción
 
-El esquema de Drizzle incluye las migraciones desde 0000 hasta 0023. La 0021 agregó campos opcionales para comentarios y guardados a las capturas de redes sociales. La 0022 crea la tabla para la contraseña administrativa actualizada. La 0023 habilita el borrado en cascada de los datos de una cuenta.
+Neon tiene las 24 migraciones de Drizzle aplicadas tanto en producción como en pruebas. La 0021 agregó comentarios y guardados a las capturas de redes sociales. La 0022 creó la tabla para guardar la contraseña administrativa actualizada. La 0023 habilitó el borrado en cascada de los datos de una cuenta. El borrado de chats usa la relación existente entre conversaciones y mensajes.
 
-Se verificó la comparación con publicaciones guardadas en Instagram, Facebook, LinkedIn y X para TekiAgency, y en Instagram, Facebook y TikTok para Mundo Yamaha. Pasaron las 39 pruebas, ESLint, la comprobación de tipos y la compilación de Vercel.
+Después de la limpieza, **@tekiagencia** quedó como la única cuenta en producción y en pruebas. Se verificó la conservación de sus datos, la configuración global y el historial de migraciones. En el sitio público se confirmó que el selector muestra @tekiagencia y que su Chat conserva las conversaciones existentes y ofrece **Eliminar conversación**. Pasaron las 41 pruebas, ESLint, la comprobación de tipos y la compilación de Vercel.
 
-[Despliegue de Vercel](https://vercel.com/teki-agency1/asistente-marca/FPK7a4iw69MohN67kqjKLcLBH6Nu)
+[Despliegue activo de Vercel](https://vercel.com/teki-agency1/asistente-marca/2aEJ6U8xVg1bTsWsX98omjs8GofW)
